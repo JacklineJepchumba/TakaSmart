@@ -2,10 +2,9 @@
 
 Resident-engagement and verification layer for household composting: color-coded liners
 (green / blue / black / hazardous) become a visible, rewarding composting loop.
-Personal project with simulated integrations (WhatsApp, SMS, OTP, photo analysis, LLM).
+Simulated integrations (WhatsApp, SMS, OTP, photo analysis, LLM).
 
 **Pilot:** one estate, 50-100 households, weekly door collection.
-**Full plan:** [`docs/TakaSmart_Documentation_Pack.pdf`](docs/TakaSmart_Documentation_Pack.pdf) · open questions: [`docs/OPEN_ITEMS.md`](docs/OPEN_ITEMS.md)
 
 > Status: Phase 2 (Architecture) complete, awaiting plan approval. The sorting rules are an
 > **unofficial draft**, not TakaTaka's list. "TakaSmart" needs TakaTaka's permission before any public/real pilot.
