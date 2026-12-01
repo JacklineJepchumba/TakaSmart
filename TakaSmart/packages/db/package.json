@@ -1,0 +1,11 @@
+{
+  "name": "@takasmart/db",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "migrate": "prisma migrate dev",
+    "seed": "node seed/seed.mjs"
+  },
+  "dependencies": { "@prisma/client": "^5.20.0" },
+  "devDependencies": { "prisma": "^5.20.0" }
+}

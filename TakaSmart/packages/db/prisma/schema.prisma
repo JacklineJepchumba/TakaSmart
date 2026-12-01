@@ -1,0 +1,300 @@
+generator client { provider = "prisma-client-js" }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role { resident collector manager admin }
+enum Lang { en sw }
+enum Stream { green blue black hazardous }
+enum RuleStatus { draft approved }
+enum QuerySource { rule fallback none }
+enum IncidentLevel { educate warning repeat_warning }
+enum LedgerType { earn redeem adjust }
+enum RedemptionStatus { requested approved fulfilled rejected }
+
+model Estate {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  address String?
+  collectionDay Int @map("collection_day")
+  collectionTime String @map("collection_time")
+  timezone String @default("Africa/Nairobi")
+  managerUserId String? @map("manager_user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  households Household[]
+  creditRuns CreditRun[]
+  reports Report[]
+  @@map("estates")
+}
+
+model Household {
+  id String @id @default(uuid()) @db.Uuid
+  estateId String @map("estate_id") @db.Uuid
+  unitLabel String @map("unit_label")
+  status String @default("active")
+  enrolledAt DateTime @default(now()) @map("enrolled_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  estate Estate @relation(fields: [estateId], references: [id])
+  users User[]
+  liners Liner[]
+  events CollectionEvent[]
+  incidents ContaminationIncident[]
+  reminders Reminder[]
+  ledger CreditLedger[]
+  @@unique([estateId, unitLabel])
+  @@map("households")
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  role Role
+  phone String? @unique
+  email String? @unique
+  passwordHash String? @map("password_hash")
+  language Lang @default(en)
+  householdId String? @map("household_id") @db.Uuid
+  phoneVerifiedAt DateTime? @map("phone_verified_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  household Household? @relation(fields: [householdId], references: [id])
+  consents Consent[]
+  queries SortQuery[]
+  messages Message[]
+  ledger CreditLedger[]
+  redemptions Redemption[]
+  @@map("users")
+}
+
+model Consent {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  purpose String
+  version String
+  grantedAt DateTime @map("granted_at")
+  withdrawnAt DateTime? @map("withdrawn_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id])
+  @@map("consents")
+}
+
+model Liner {
+  id String @id @default(uuid()) @db.Uuid
+  householdId String @map("household_id") @db.Uuid
+  qrCode String @unique @map("qr_code")
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  household Household @relation(fields: [householdId], references: [id])
+  events CollectionEvent[]
+  @@map("liners")
+}
+
+model SortItem {
+  id String @id @default(uuid()) @db.Uuid
+  nameEn String @map("name_en")
+  nameSw String @map("name_sw")
+  aliases String[]
+  stream Stream
+  reasonEn String @map("reason_en")
+  reasonSw String? @map("reason_sw")
+  tipEn String? @map("tip_en")
+  tipSw String? @map("tip_sw")
+  status RuleStatus @default(draft)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  queries SortQuery[]
+  @@map("sort_items")
+}
+
+model SortQuery {
+  id String @id @default(uuid()) @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  inputText String @map("input_text")
+  photoId String? @map("photo_id") @db.Uuid
+  matchedItemId String? @map("matched_item_id") @db.Uuid
+  stream Stream?
+  source QuerySource
+  confidence Float?
+  needsReview Boolean @default(false) @map("needs_review")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User? @relation(fields: [userId], references: [id])
+  matchedItem SortItem? @relation(fields: [matchedItemId], references: [id])
+  photo Photo? @relation(fields: [photoId], references: [id])
+  @@map("sort_queries")
+}
+
+model Photo {
+  id String @id @default(uuid()) @db.Uuid
+  storageKey String @map("storage_key")
+  purpose String
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  queries SortQuery[]
+  events CollectionEvent[]
+  @@map("photos")
+}
+
+model CollectionEvent {
+  id String @id @default(uuid()) @db.Uuid
+  householdId String @map("household_id") @db.Uuid
+  collectorId String @map("collector_id") @db.Uuid
+  linerId String @map("liner_id") @db.Uuid
+  collectedAt DateTime @map("collected_at")
+  weightG Int @map("weight_g")
+  contaminated Boolean @default(false)
+  contaminationNote String? @map("contamination_note")
+  photoId String? @map("photo_id") @db.Uuid
+  batchId String? @map("batch_id")
+  clientEventId String @unique @map("client_event_id")
+  status String @default("recorded")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  household Household @relation(fields: [householdId], references: [id])
+  liner Liner @relation(fields: [linerId], references: [id])
+  photo Photo? @relation(fields: [photoId], references: [id])
+  incident ContaminationIncident?
+  @@map("collection_events")
+}
+
+model ContaminationIncident {
+  id String @id @default(uuid()) @db.Uuid
+  householdId String @map("household_id") @db.Uuid
+  collectionEventId String @unique @map("collection_event_id") @db.Uuid
+  level IncidentLevel
+  messageSentAt DateTime? @map("message_sent_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  household Household @relation(fields: [householdId], references: [id])
+  event CollectionEvent @relation(fields: [collectionEventId], references: [id])
+  @@map("contamination_incidents")
+}
+
+model Reminder {
+  id String @id @default(uuid()) @db.Uuid
+  householdId String @map("household_id") @db.Uuid
+  type String
+  scheduledFor DateTime @map("scheduled_for")
+  sentAt DateTime? @map("sent_at")
+  channel String
+  status String @default("pending")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  household Household @relation(fields: [householdId], references: [id])
+  @@unique([householdId, type, scheduledFor])
+  @@map("reminders")
+}
+
+model Message {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  channel String
+  direction String
+  templateKey String? @map("template_key")
+  body String
+  status String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id])
+  @@map("messages")
+}
+
+model CompostRevenue {
+  id String @id @default(uuid()) @db.Uuid
+  periodStart DateTime @map("period_start") @db.Date
+  periodEnd DateTime @map("period_end") @db.Date
+  netRevenueCents Int @map("net_revenue_cents")
+  poolPct Int @default(15) @map("pool_pct")
+  enteredBy String @map("entered_by") @db.Uuid
+  note String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  runs CreditRun[]
+  @@map("compost_revenue")
+}
+
+model CreditRun {
+  id String @id @default(uuid()) @db.Uuid
+  revenueId String @map("revenue_id") @db.Uuid
+  estateId String @map("estate_id") @db.Uuid
+  poolCents Int @map("pool_cents")
+  totalVerifiedG Int @map("total_verified_g")
+  carryOverCents Int @default(0) @map("carry_over_cents")
+  status String
+  runAt DateTime @map("run_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  revenue CompostRevenue @relation(fields: [revenueId], references: [id])
+  estate Estate @relation(fields: [estateId], references: [id])
+  ledger CreditLedger[]
+  @@unique([revenueId, estateId])
+  @@map("credit_runs")
+}
+
+model CreditLedger {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  householdId String @map("household_id") @db.Uuid
+  runId String? @map("run_id") @db.Uuid
+  type LedgerType
+  amountCents Int @map("amount_cents")
+  balanceAfterCents Int @map("balance_after_cents")
+  ref String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id])
+  household Household @relation(fields: [householdId], references: [id])
+  run CreditRun? @relation(fields: [runId], references: [id])
+  @@map("credit_ledger")
+}
+
+model Reward {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  costCents Int @map("cost_cents")
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  redemptions Redemption[]
+  @@map("rewards")
+}
+
+model Redemption {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  rewardId String @map("reward_id") @db.Uuid
+  status RedemptionStatus @default(requested)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id])
+  reward Reward @relation(fields: [rewardId], references: [id])
+  @@map("redemptions")
+}
+
+model Report {
+  id String @id @default(uuid()) @db.Uuid
+  estateId String @map("estate_id") @db.Uuid
+  period String
+  file String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  estate Estate @relation(fields: [estateId], references: [id])
+  @@map("reports")
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actor String @db.Uuid
+  action String
+  entity String
+  before Json?
+  after Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("audit_log")
+}

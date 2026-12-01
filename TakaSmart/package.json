@@ -1,0 +1,14 @@
+{
+  "name": "takasmart",
+  "private": true,
+  "version": "0.0.1",
+  "workspaces": ["apps/*", "packages/*"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "db:migrate": "npm run migrate -w @takasmart/db",
+    "db:seed": "npm run seed -w @takasmart/db",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "echo 'lint: planned for Phase 4'",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
