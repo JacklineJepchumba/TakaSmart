@@ -2,6 +2,7 @@
  * Signed session cookie (no extra dependencies).
  * Value: base64url(JSON payload) + "." + base64url(HMAC-SHA256(payload, secret)).
  * A demo session is marked `demo: true` so the app can show the demo banner.
+ * `role` decides which part of the app someone sees: residents "/" and collectors "/collect".
  */
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
@@ -11,9 +12,12 @@ import { redirect } from "next/navigation";
 export const SESSION_COOKIE = "ts_session";
 const MAX_AGE_S = 60 * 60 * 24 * 30; // 30 days
 
+export type SessionRole = "resident" | "collector";
+
 export interface Session {
   sub: string | null; // user id; null only for the demo when no database is configured
   demo: boolean;
+  role: SessionRole;
   exp: number; // unix seconds
 }
 
@@ -50,7 +54,12 @@ export function decodeSession(value: string | undefined, now = Date.now()): Sess
   try {
     const s = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session;
     if (typeof s.exp !== "number" || s.exp * 1000 < now) return null;
-    return { sub: typeof s.sub === "string" ? s.sub : null, demo: Boolean(s.demo), exp: s.exp };
+    return {
+      sub: typeof s.sub === "string" ? s.sub : null,
+      demo: Boolean(s.demo),
+      role: s.role === "collector" ? "collector" : "resident", // cookies from before roles existed are residents
+      exp: s.exp,
+    };
   } catch {
     return null;
   }
@@ -65,6 +74,13 @@ export async function requireSession(): Promise<Session> {
   const s = await getSession();
   if (!s) redirect("/signin");
   return s;
+}
+
+/** For collector pages: a collector session, or back to where this person belongs. */
+export async function requireCollectorSession(): Promise<Session & { sub: string }> {
+  const s = await requireSession();
+  if (s.role !== "collector" || !s.sub) redirect("/");
+  return s as Session & { sub: string };
 }
 
 export async function startSession(s: Omit<Session, "exp">) {

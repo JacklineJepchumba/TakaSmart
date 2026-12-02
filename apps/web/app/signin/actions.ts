@@ -14,6 +14,7 @@ export interface SignInState {
 }
 
 const DEMO_PHONE = "+254700000012";
+const COLLECTOR_DEMO_PHONE = "+254700000101";
 
 /** One action for every step of the form; the submit button's `intent` says which. */
 export async function signInAction(prev: SignInState, form: FormData): Promise<SignInState> {
@@ -24,8 +25,8 @@ export async function signInAction(prev: SignInState, form: FormData): Promise<S
     const phone = prev.phone ?? "";
     const res = await verifyCode(phone, String(form.get("code") ?? ""));
     if (!res.ok) return { ...prev, notice: undefined, error: res.error };
-    await startSession({ sub: res.userId, demo: false });
-    redirect("/");
+    await startSession({ sub: res.userId, demo: false, role: res.role });
+    redirect(res.role === "collector" ? "/collect" : "/");
   }
 
   if (intent === "change") return { step: "phone", phone: prev.phone };
@@ -46,8 +47,20 @@ export async function startDemoAction() {
     });
     sub = demo?.id ?? null;
   }
-  await startSession({ sub, demo: true });
+  await startSession({ sub, demo: true, role: "resident" });
   redirect("/");
+}
+
+/** Opens the demo collector (Otieno), who serves Demo Estate. Needs the database. */
+export async function startCollectorDemoAction() {
+  if (!hasDatabase()) redirect("/signin");
+  const demo = await getPrisma().user.findFirst({
+    where: { role: "collector", phone: process.env.COLLECTOR_DEMO_PHONE || COLLECTOR_DEMO_PHONE },
+    select: { id: true },
+  });
+  if (!demo) redirect("/signin");
+  await startSession({ sub: demo.id, demo: true, role: "collector" });
+  redirect("/collect");
 }
 
 export async function signOutAction() {
