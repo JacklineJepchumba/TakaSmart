@@ -1,0 +1,18 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Send visitors without a session cookie to /signin. The cookie's signature is checked
+ * by the pages themselves (lib/session.ts); this is only a fast first gate.
+ */
+export function proxy(request: NextRequest) {
+  if (request.cookies.has("ts_session")) return NextResponse.next();
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Sign in or open the demo first" }, { status: 401 });
+  }
+  return NextResponse.redirect(new URL("/signin", request.url));
+}
+
+export const config = {
+  // Everything except the sign-in page, Next internals and static files.
+  matcher: ["/((?!signin|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|ico|webp|woff2?)$).*)"],
+};

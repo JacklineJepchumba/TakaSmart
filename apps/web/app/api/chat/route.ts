@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { isAllowedHref, simulate, systemPrompt, type ChatMessage, type ChatReply, type NavAction } from "@/lib/assistant";
 import { getResidentData } from "@/lib/data";
+import { getSession } from "@/lib/session";
 import type { ResidentData } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -73,6 +74,7 @@ export async function POST(req: Request) {
   const messages = clean(body);
   if (!messages) return Response.json({ error: "Send at least one user message" }, { status: 400 });
 
+  if (!(await getSession())) return Response.json({ error: "Sign in or open the demo first" }, { status: 401 });
   const data = await getResidentData();
   const apiKey = process.env.LLM_API_KEY;
   if (!apiKey) return Response.json(simulate(messages, data));

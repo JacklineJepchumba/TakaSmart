@@ -3,17 +3,20 @@ import { CalendarDays, ChevronRight, MapPin, TriangleAlert } from "lucide-react"
 import { PageHeader } from "@/components/PageHeader";
 import { StreamIcon } from "@/components/StreamIcon";
 import { streamMeta } from "@/lib/streams";
+import { DemoBanner } from "@/components/DemoBanner";
 import { getResidentData } from "@/lib/data";
 import { formatDate, formatKg, nextPickup, verifiedGrams } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function PickupsPage() {
-  const { resident, pickups } = await getResidentData();
+  const { resident, pickups, isDemo } = await getResidentData();
   const next = nextPickup(resident);
   const warnings = pickups.filter((p) => p.contaminated).length;
 
   return (
+    <>
+    {isDemo && <DemoBanner />}
     <main className="px-5 pb-36 pt-3">
       <PageHeader title="Pickups" />
 
@@ -87,5 +90,6 @@ export default async function PickupsPage() {
         })}
       </ul>
     </main>
+    </>
   );
 }

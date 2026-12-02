@@ -3,27 +3,31 @@
  * - DATABASE_URL set: reads Postgres through Prisma (packages/db).
  * - Not set: falls back to the demo data, so a preview deploy still works.
  *
- * Until sign-in exists, the "current resident" is the user whose phone is DEMO_RESIDENT_PHONE
- * (default: the seeded demo resident). The sign-in PR replaces this with the session user.
+ * The current resident comes from the signed session cookie: a signed-in resident, or the
+ * demo resident (DEMO_RESIDENT_PHONE, default the seeded Wanjiru) after "Explore the demo".
  */
 import "server-only";
 import { cache } from "react";
 import { getPrisma, hasDatabase } from "@takasmart/db";
 import { demoPickups, demoResident } from "./demo-data";
+import { requireSession } from "./session";
+import { redirect } from "next/navigation";
 import type { Pickup, ResidentData } from "./types";
 
-const DEMO_PHONE = "+254700000012";
-
 export const getResidentData = cache(async (): Promise<ResidentData> => {
-  if (!hasDatabase()) return { resident: demoResident, pickups: demoPickups, source: "demo" };
+  const session = await requireSession();
+  if (!hasDatabase() || !session.sub) {
+    return { resident: demoResident, pickups: demoPickups, source: "demo", isDemo: true };
+  }
 
   const prisma = getPrisma();
-  const user = await prisma.user.findFirst({
-    where: { role: "resident", phone: process.env.DEMO_RESIDENT_PHONE || DEMO_PHONE },
+  const user = await prisma.user.findUnique({
+    where: { id: session.sub },
     include: { household: { include: { estate: true, liners: { where: { active: true }, take: 1 } } } },
   });
-  if (!user?.household) {
-    throw new Error("Demo resident not found. Run `npm run db:migrate` and `npm run db:seed` first.");
+  if (!user?.household || user.role !== "resident") {
+    // Stale session (user removed or moved): clear it and start over.
+    redirect("/signout");
   }
   const household = user.household;
   const estate = household.estate;
@@ -63,6 +67,7 @@ export const getResidentData = cache(async (): Promise<ResidentData> => {
   const periodStart = lastEarn?.run?.revenue.periodStart;
   return {
     source: "database",
+    isDemo: session.demo,
     pickups,
     resident: {
       firstName: user.name?.split(" ")[0] ?? "there",
