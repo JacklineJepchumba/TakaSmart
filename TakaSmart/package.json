@@ -13,6 +13,7 @@
     "dev": "npm run dev -w @takasmart/web",
     "build": "npm run build -w @takasmart/web",
     "db:migrate": "npm run migrate -w @takasmart/db",
+    "db:deploy": "npm run migrate:deploy -w @takasmart/db",
     "db:seed": "npm run seed -w @takasmart/db",
     "test": "npm run test --workspaces --if-present",
     "lint": "echo 'lint: planned for Phase 4'",

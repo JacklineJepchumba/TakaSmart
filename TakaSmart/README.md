@@ -80,7 +80,9 @@ Run these from the `TakaSmart/` folder.
 | `npm run build` | Production build of the resident app |
 | `npm test` | Run the tests (credits and sort-rule lookup) |
 | `npm run typecheck` | Type-check all workspaces |
-| `npm run db:migrate` / `npm run db:seed` | Database setup (planned, see below) |
+| `npm run db:migrate` | Apply migrations to your dev database (creates new ones after schema changes) |
+| `npm run db:deploy` | Apply migrations only, for a hosted database |
+| `npm run db:seed` | Load the draft rules and demo estate (dev only, runs once) |
 
 ## Project layout
 
@@ -93,7 +95,7 @@ apps/web/                 Next.js resident app
   lib/demo-data.ts        Demo resident, pickups and credits (until the API uses Postgres)
 packages/core/            Business logic: credits and sort-rule lookup (done); warnings, reminders (planned)
 packages/channels/        WhatsApp / SMS / OTP interfaces and simulators (planned)
-packages/db/              Prisma schema (19 tables), ledger guards SQL, draft rule seed (36 items)
+packages/db/              Prisma 7 schema (19 tables), migrations (incl. ledger guards), seed, shared client
 config/brand.ts           Product name, single place to rename
 docs/                     Documentation pack and open items
 ```
@@ -101,16 +103,23 @@ docs/                     Documentation pack and open items
 ## Tech stack
 
 Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Anthropic SDK (Claude) · Lucide icons ·
-Plus Jakarta Sans · Prisma + PostgreSQL (planned) · Vitest
+Plus Jakarta Sans · Prisma 7 + PostgreSQL · Vitest
 
-## Database setup (planned, not wired to the app yet)
+## Database setup
+
+PostgreSQL 15+ with Prisma 7 (no Rust engine at runtime; it connects through the `pg` driver adapter).
 
 ```bash
-cp .env.example .env
-docker compose up -d db
-npm run db:migrate   # append packages/db/prisma/sql/ledger_guards.sql to the first migration
-npm run db:seed
+cp .env.example .env      # one .env in TakaSmart/ for the database scripts and the app
+docker compose up -d db   # or point DATABASE_URL at any Postgres
+npm run db:migrate        # creates all 19 tables, plus the append-only ledger trigger
+npm run db:seed           # 36 draft rules, Demo Estate, 60 households, demo resident in Unit 12
 ```
+
+`npm install` runs `prisma generate` for you. The first migration
+(`packages/db/prisma/migrations/20261202120000_init`) includes the ledger guards: balances can't go
+negative and `credit_ledger` rows can't be updated or deleted. Because of that, the seed only runs on an
+empty database; use `npx prisma migrate reset` in `packages/db` to start over (dev only).
 
 ## Roadmap
 
