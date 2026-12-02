@@ -1,6 +1,7 @@
 // Dev-only seed (docs section 12). Blocked in production.
 // Creates the draft sort rules, a demo estate with 60 households, staff users,
-// and one fully populated demo resident (Unit 12) for the resident app.
+// one fully populated demo resident (Unit 12) for the resident app, and two collectors
+// assigned to the estate (Otieno, +254700000101, is the collector demo account).
 import { readFileSync } from "node:fs";
 import { getPrisma } from "../src/index.ts";
 
@@ -34,6 +35,9 @@ const [otieno, akinyi] = await Promise.all([
   prisma.user.create({ data: { role: "collector", name: "Otieno M.", phone: "+254700000101" } }),
   prisma.user.create({ data: { role: "collector", name: "Akinyi W.", phone: "+254700000102" } }),
 ]);
+await prisma.collectorAssignment.createMany({
+  data: [otieno, akinyi].map((c) => ({ collectorId: c.id, estateId: estate.id })),
+});
 const manager = await prisma.user.create({ data: { role: "manager", name: "Estate Manager", email: "manager@demo.local" } });
 await prisma.estate.update({ where: { id: estate.id }, data: { managerUserId: manager.id } });
 

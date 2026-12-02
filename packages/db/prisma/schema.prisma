@@ -59,6 +59,7 @@ model Estate {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   households Household[]
+  collectors CollectorAssignment[]
   creditRuns CreditRun[]
   reports Report[]
   @@map("estates")
@@ -101,6 +102,8 @@ model User {
   messages Message[]
   ledger CreditLedger[]
   redemptions Redemption[]
+  assignments CollectorAssignment[]
+  collectedEvents CollectionEvent[] @relation("CollectorEvents")
   @@map("users")
 }
 
@@ -168,6 +171,10 @@ model Photo {
   id String @id @default(uuid()) @db.Uuid
   storageKey String @map("storage_key")
   purpose String
+  mimeType String? @map("mime_type")
+  bytes Int?
+  /// Image bytes for the pilot (small, resized JPEGs). Swap to object storage via storageKey later.
+  data Bytes?
   expiresAt DateTime @map("expires_at")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -192,6 +199,7 @@ model CollectionEvent {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   household Household @relation(fields: [householdId], references: [id])
+  collector User @relation("CollectorEvents", fields: [collectorId], references: [id])
   liner Liner @relation(fields: [linerId], references: [id])
   photo Photo? @relation(fields: [photoId], references: [id])
   incident ContaminationIncident?
@@ -348,4 +356,17 @@ model OtpChallenge {
 
   @@index([phone, createdAt])
   @@map("otp_challenges")
+}
+
+/// Which estates a collector serves (API rule: collectors see only their assigned estates).
+model CollectorAssignment {
+  id          String   @id @default(uuid()) @db.Uuid
+  collectorId String   @map("collector_id") @db.Uuid
+  estateId    String   @map("estate_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  collector   User     @relation(fields: [collectorId], references: [id])
+  estate      Estate   @relation(fields: [estateId], references: [id])
+
+  @@unique([collectorId, estateId])
+  @@map("collector_assignments")
 }
