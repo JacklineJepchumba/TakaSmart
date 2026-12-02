@@ -12,15 +12,30 @@ Simulated integrations (WhatsApp, SMS, OTP, photo analysis, LLM).
 ## Layout
 
 ```
-apps/web/            Next.js app: resident page, collector PWA, dashboards, API (not started)
-packages/core/       Business logic: credits (done), sorting, warnings, reminders (planned)
+apps/web/            Next.js resident app (Home, Pickups, Sort guide, Ask Taka chatbot) on demo data
+packages/core/       Business logic: credits and sort-rule lookup (done), warnings, reminders (planned)
 packages/channels/   WhatsApp/SMS/OTP/LLM interfaces + simulators (planned)
 packages/db/         Prisma schema (19 tables), ledger guards SQL, draft rule seed (36 items)
 config/brand.ts      Product name, single place to rename
 docs/                Documentation pack and open items
 ```
 
-## Setup (planned, unverified until the build starts)
+## Run the resident app
+
+```
+npm install
+npm run dev          # http://localhost:3000 (open it in a phone-sized window)
+```
+
+The app uses demo data from `apps/web/lib/demo-data.ts` for now; no database needed.
+
+**Ask Taka (AI assistant).** The centre nav button opens a chat that answers sorting questions from the
+36 draft rules, explains pickups and credits, and links to the right screen. Set `LLM_API_KEY` (an
+Anthropic API key) in `apps/web/.env.local` to use Claude (`LLM_MODEL`, default `claude-haiku-5-5`).
+Without a key, or if the call fails, it falls back to a rule-based simulator, so the demo always works.
+Only send demo data to the LLM until there is consent and a privacy notice for real residents.
+
+## Database setup (planned, unverified)
 
 ```
 cp .env.example .env
