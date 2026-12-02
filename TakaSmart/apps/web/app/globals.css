@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Palette taken from the inspo: deep teal-green primary, mint surfaces, warm amber accent. */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eef7f4;
+  --color-brand-100: #d9ede7;
+  --color-brand-200: #b4dbcf;
+  --color-brand-500: #2a8a73;
+  --color-brand-600: #1f7260;
+  --color-brand-700: #1a5f50;
+  --color-brand-800: #154c41;
+  --color-brand-900: #0f3a32;
+
+  --color-accent-100: #fff1d9;
+  --color-accent-400: #f6b13d;
+  --color-accent-500: #ef9a1a;
+  --color-accent-600: #d07f08;
+
+  --color-ink: #17211e;
+  --color-muted: #6b7c77;
+  --color-line: #e4ece9;
+  --color-canvas: #f6faf8;
+
+  /* Liner streams */
+  --color-stream-green: #3f9b4f;
+  --color-stream-green-soft: #e3f3e3;
+  --color-stream-blue: #2f6fb5;
+  --color-stream-blue-soft: #e2edf9;
+  --color-stream-black: #2d3532;
+  --color-stream-black-soft: #e7eae9;
+  --color-stream-hazardous: #d9502c;
+  --color-stream-hazardous-soft: #fde7df;
+}
+
+html,
+body {
+  background: var(--color-brand-100);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Concentric rings behind liner icons, like the inspo's product cards. */
+.rings {
+  background-image: repeating-radial-gradient(
+    circle at 50% 50%,
+    rgb(255 255 255 / 0.28) 0 14px,
+    transparent 14px 28px
+  );
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
