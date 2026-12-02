@@ -7,7 +7,8 @@ TakaSmart is a mobile web app for households that sort waste into four color-cod
 (separate drop-off). Residents see their pickups, verified kilograms and compost credits, and can ask
 **Taka**, the built-in AI assistant, where any item goes.
 
-**Live demo:** [taka-smart-beryl.vercel.app](https://taka-smart-beryl.vercel.app/), with demo data, so open it on your phone or in a phone-sized window
+**Live demo:** [taka-smart-beryl.vercel.app](https://taka-smart-beryl.vercel.app/). Tap **Explore the demo** on the sign-in page
+to look around Wanjiru's household without an account. Best on a phone or in a phone-sized window.
 
 > **Status:** resident app prototype, connected to PostgreSQL (demo data when no database is set). The sorting rules are an **unofficial draft**,
 > not TakaTaka's list, and the name "TakaSmart" needs TakaTaka's permission before any public or real pilot.
@@ -18,6 +19,7 @@ TakaSmart is a mobile web app for households that sort waste into four color-cod
 
 | Screen | What residents can do |
 | --- | --- |
+| **Sign in** | Sign in with their registered phone number and a 6-digit code, or tap **Explore the demo** to look around without an account |
 | **Home** | See their compost credits balance and kg verified this quarter, browse the four liner types, check the next pickup, jump to Ask Taka |
 | **Pickups** | See the next collection day and time, totals, and the pickup history with verified or warning status |
 | **Pickup details** | See the liner, weight, collector and time, the sorting status, what the collector found, and the photo proof |
@@ -73,6 +75,7 @@ To turn on the AI mode, add these to `.env` at the repo root (or `apps/web/.env.
 ```bash
 LLM_API_KEY=your-anthropic-api-key
 LLM_MODEL=claude-haiku-5-5   # optional, this is the default
+SESSION_SECRET=any-long-random-string   # signs the sign-in cookie; set it on Vercel too
 ```
 
 ## Scripts
@@ -97,7 +100,11 @@ apps/web/                 Next.js resident app
   app/api/chat/           Ask Taka endpoint (Claude or simulator)
   components/             Bottom nav, balance card, liner cards, icons
   lib/assistant.ts        Taka's system prompt, navigation rules and offline simulator
-  lib/data.ts             Resident data from Postgres, or demo data when DATABASE_URL is unset
+  app/signin/             Sign-in page: phone code or Explore the demo
+  lib/session.ts          Signed session cookie
+  lib/otp.ts              Sign-in codes: create, verify, limits
+  proxy.ts                Sends visitors without a session to /signin
+  lib/data.ts             The signed-in resident's data from Postgres, or demo data when DATABASE_URL is unset
   lib/demo-data.ts        Demo resident, pickups and credits (same as the seed's Unit 12)
 packages/core/            Business logic: credits and sort-rule lookup (done); warnings, reminders (planned)
 packages/channels/        WhatsApp / SMS / OTP interfaces and simulators (planned)
@@ -127,8 +134,15 @@ npm run db:seed           # 36 draft rules, Demo Estate, 60 households, demo res
 negative and `credit_ledger` rows can't be updated or deleted. Because of that, the seed only runs on an
 empty database; use `npx prisma migrate reset` in `packages/db` to start over (dev only).
 
-Until sign-in exists, the app shows the resident whose phone is `DEMO_RESIDENT_PHONE`
-(default: the seeded Wanjiru in Unit 12).
+### Signing in
+
+- Only residents already in the database can sign in; there's no self sign-up. Try it with the seeded
+  number **0700 000 012** (Wanjiru).
+- Until a real SMS provider is connected (`CHANNEL_MODE=simulator`, the default), the code appears on screen
+  as a "simulated SMS". Don't load real residents' numbers until real SMS is in place.
+- Codes expire after 10 minutes, allow 5 tries, and a number can request at most 5 codes an hour.
+- **Explore the demo** signs in as the resident whose phone is `DEMO_RESIDENT_PHONE` (default: Wanjiru)
+  and shows a demo banner. It also works with no database, using the built-in demo data.
 
 ## Roadmap
 
@@ -136,7 +150,8 @@ Until sign-in exists, the app shows the resident whose phone is `DEMO_RESIDENT_P
 - [x] Resident app: Home, Pickups, Pickup details, Sort guide
 - [x] Ask Taka AI assistant with offline fallback
 - [x] Connect the app to Postgres
-- [ ] Sign-in with phone OTP
+- [x] Sign-in with phone codes, plus a no-account demo
+- [ ] Real SMS delivery for sign-in codes (Africa's Talking or similar)
 - [ ] Collector PWA: scan liner QR, weigh, photo, flag contamination
 - [ ] Rewards, redemptions and language switch (EN/SW)
 - [ ] Manager dashboard and credit runs
