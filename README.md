@@ -58,7 +58,7 @@ Requires Node.js 20.9 or later.
 
 ```bash
 git clone https://github.com/JacklineJepchumba/TakaSmart.git
-cd TakaSmart/TakaSmart
+cd TakaSmart
 npm install
 npm run dev
 ```
@@ -68,7 +68,7 @@ Open http://localhost:3000. On a desktop, use your browser's device toolbar (pho
 Without a database the app shows built-in demo data. Set `DATABASE_URL` (see [Database setup](#database-setup))
 and it reads everything from Postgres instead.
 
-To turn on the AI mode, add these to `TakaSmart/.env` (or `apps/web/.env.local`):
+To turn on the AI mode, add these to `.env` at the repo root (or `apps/web/.env.local`):
 
 ```bash
 LLM_API_KEY=your-anthropic-api-key
@@ -77,7 +77,7 @@ LLM_MODEL=claude-haiku-5-5   # optional, this is the default
 
 ## Scripts
 
-Run these from the `TakaSmart/` folder.
+Run these from the repo root.
 
 | Command | What it does |
 | --- | --- |
@@ -116,7 +116,7 @@ Plus Jakarta Sans · Prisma 7 + PostgreSQL · Vitest
 PostgreSQL 15+ with Prisma 7 (no Rust engine at runtime; it connects through the `pg` driver adapter).
 
 ```bash
-cp .env.example .env      # one .env in TakaSmart/ for the database scripts and the app
+cp .env.example .env      # one .env at the repo root for the database scripts and the app
 docker compose up -d db   # or point DATABASE_URL at any Postgres
 npm run db:migrate        # creates all 19 tables, plus the append-only ledger trigger
 npm run db:seed           # 36 draft rules, Demo Estate, 60 households, demo resident in Unit 12
