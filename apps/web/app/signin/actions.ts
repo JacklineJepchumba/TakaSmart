@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getPrisma, hasDatabase } from "@takasmart/db";
 import { endSession, startSession } from "@/lib/session";
 import { requestCode, verifyCode } from "@/lib/otp";
+import { setLangCookie } from "@/lib/lang";
 
 export interface SignInState {
   step: "phone" | "code";
@@ -26,6 +27,8 @@ export async function signInAction(prev: SignInState, form: FormData): Promise<S
     const res = await verifyCode(phone, String(form.get("code") ?? ""));
     if (!res.ok) return { ...prev, notice: undefined, error: res.error };
     await startSession({ sub: res.userId, demo: false, role: res.role });
+    const user = await getPrisma().user.findUnique({ where: { id: res.userId }, select: { language: true } });
+    if (user) await setLangCookie(user.language);
     redirect(res.role === "collector" ? "/collect" : "/");
   }
 

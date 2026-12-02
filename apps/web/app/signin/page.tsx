@@ -8,7 +8,8 @@ import { SignInForm } from "./SignInForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Sign in · ${brand.name}` };
 
-export default async function SignInPage() {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
+  const { deleted } = await searchParams;
   const session = await getSession();
   if (session) redirect(session.role === "collector" ? "/collect" : "/");
 
@@ -33,6 +34,11 @@ export default async function SignInPage() {
         </div>
       </div>
 
+      {deleted && (
+        <p className="mt-6 rounded-2xl bg-brand-50 p-3 text-center text-sm text-brand-800">
+          Your data has been deleted. Thank you for composting with us.
+        </p>
+      )}
       <section className="mt-8 rounded-3xl bg-white/60 p-5 ring-1 ring-line">
         <h2 className="text-lg font-bold">Sign in</h2>
         <p className="mb-4 mt-1 text-xs text-muted">Use the phone number your estate registered. We&apos;ll text you a code.</p>

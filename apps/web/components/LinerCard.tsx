@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { Stream } from "@takasmart/core";
 import { streamMeta, countByStream } from "@/lib/streams";
+import { STREAM_TEXT, t, type Lang } from "@/lib/i18n";
 import { StreamIcon } from "./StreamIcon";
 
 /** Liner category card, modelled on the inspo's Plastic / Metal / Glass cards. */
-export function LinerCard({ stream }: { stream: Stream }) {
+export function LinerCard({ stream, lang = "en" }: { stream: Stream; lang?: Lang }) {
   const m = streamMeta[stream];
+  const text = STREAM_TEXT[lang][stream];
   return (
     <Link
       href={`/guide#${stream}`}
@@ -18,10 +20,10 @@ export function LinerCard({ stream }: { stream: Stream }) {
       </div>
       <div className="px-3 pb-3 pt-2">
         <div className="flex items-baseline justify-between gap-1">
-          <p className="text-sm font-bold">{m.name}</p>
-          <p className="text-[10px] text-muted">{countByStream(stream)} items</p>
+          <p className="text-sm font-bold">{text.name}</p>
+          <p className="text-[10px] text-muted">{t(lang, "home.items", { n: countByStream(stream) })}</p>
         </div>
-        <p className={`mt-0.5 text-[11px] font-semibold ${stream === "black" ? "text-muted" : m.text}`}>{m.short}</p>
+        <p className={`mt-0.5 text-[11px] font-semibold ${stream === "black" ? "text-muted" : m.text}`}>{text.short}</p>
       </div>
     </Link>
   );

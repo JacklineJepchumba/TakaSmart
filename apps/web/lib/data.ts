@@ -11,6 +11,7 @@ import { cache } from "react";
 import { getPrisma, hasDatabase } from "@takasmart/db";
 import { demoPickups, demoResident } from "./demo-data";
 import { requireSession } from "./session";
+import { needsConsent } from "./account";
 import { redirect } from "next/navigation";
 import type { Pickup, ResidentData } from "./types";
 
@@ -26,10 +27,12 @@ export const getResidentData = cache(async (): Promise<ResidentData> => {
     where: { id: session.sub },
     include: { household: { include: { estate: true, liners: { where: { active: true }, take: 1 } } } },
   });
-  if (!user?.household || user.role !== "resident") {
-    // Stale session (user removed or moved): clear it and start over.
+  if (!user?.household || user.role !== "resident" || user.deletedAt) {
+    // Stale session (user removed, moved or deleted): clear it and start over.
     redirect("/signout");
   }
+  // Real residents accept the privacy notice once before using the app.
+  if (!session.demo && (await needsConsent(user.id))) redirect("/welcome");
   const household = user.household;
   const estate = household.estate;
 

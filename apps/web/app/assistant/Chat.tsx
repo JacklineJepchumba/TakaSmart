@@ -10,20 +10,23 @@ interface Turn extends ChatMessage {
   actions?: NavAction[];
 }
 
-const SUGGESTIONS = [
-  "Where do eggshells go?",
-  "When is my next pickup?",
-  "How do credits work?",
-  "Why did I get a warning?",
-  "Betri zinaenda wapi?",
-];
+export interface ChatText {
+  greeting: string;
+  error: string;
+  offline: string;
+  online: string;
+  placeholder: string;
+  send: string;
+  suggestions: string[];
+}
 
-export function Chat({ firstName, initialQuestion }: { firstName: string; initialQuestion?: string }) {
+export function Chat({ text: copy, initialQuestion }: { text: ChatText; initialQuestion?: string }) {
+  const SUGGESTIONS = copy.suggestions;
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([
     {
       role: "assistant",
-      content: `Hi ${firstName}! I'm Taka. I can tell you which liner something goes in, check your pickups and credits, or take you to the right screen.`,
+      content: copy.greeting,
     },
   ]);
   const [input, setInput] = useState("");
@@ -55,7 +58,7 @@ export function Chat({ firstName, initialQuestion }: { firstName: string; initia
       setSource(data.source);
       setTurns((t) => [...t, { role: "assistant", content: data.reply, actions: data.actions }]);
     } catch {
-      setTurns((t) => [...t, { role: "assistant", content: "Sorry, I couldn't connect just now. Please try again." }]);
+      setTurns((t) => [...t, { role: "assistant", content: copy.error }]);
     } finally {
       setBusy(false);
     }
@@ -81,7 +84,7 @@ export function Chat({ firstName, initialQuestion }: { firstName: string; initia
         <div className="flex-1">
           <p className="text-sm font-bold">Taka</p>
           <p className="text-[11px] text-muted">
-            {source === "simulator" ? "Offline mode · rule-based answers" : "AI helper · sorting, pickups, credits"}
+            {source === "simulator" ? copy.offline : copy.online}
           </p>
         </div>
       </header>
@@ -151,14 +154,14 @@ export function Chat({ firstName, initialQuestion }: { firstName: string; initia
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about an item, pickup or credits…"
+          placeholder={copy.placeholder}
           maxLength={500}
           className="h-11 flex-1 rounded-full bg-canvas px-4 text-sm outline-none ring-1 ring-line focus:ring-brand-500"
         />
         <button
           type="submit"
           disabled={!input.trim() || busy}
-          aria-label="Send"
+          aria-label={copy.send}
           className="flex size-11 items-center justify-center rounded-full bg-brand-700 text-white disabled:opacity-40"
         >
           <SendHorizontal className="size-5" />

@@ -4,17 +4,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, House, Sparkles, Truck, User } from "lucide-react";
 
-const items = [
-  { href: "/", label: "Home", Icon: House },
-  { href: "/pickups", label: "Pickups", Icon: Truck },
-  { href: "/assistant", label: "Ask Taka", Icon: Sparkles, center: true },
-  { href: "/guide", label: "Guide", Icon: BookOpen },
-  { href: "/profile", label: "Profile", Icon: User },
-];
+export interface NavLabels {
+  home: string;
+  pickups: string;
+  ask: string;
+  guide: string;
+  profile: string;
+}
 
-export function BottomNav() {
+export function BottomNav({ labels }: { labels: NavLabels }) {
+  const items = [
+    { href: "/", label: labels.home, Icon: House },
+    { href: "/pickups", label: labels.pickups, Icon: Truck },
+    { href: "/assistant", label: labels.ask, Icon: Sparkles, center: true },
+    { href: "/guide", label: labels.guide, Icon: BookOpen },
+    { href: "/profile", label: labels.profile, Icon: User },
+  ];
   const path = usePathname();
-  if (path.startsWith("/assistant") || path.startsWith("/signin") || path.startsWith("/collect")) return null;
+  if (["/assistant", "/signin", "/collect", "/welcome", "/manage"].some((p) => path.startsWith(p))) return null;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[440px] px-3 pb-[max(env(safe-area-inset-bottom),10px)]">
