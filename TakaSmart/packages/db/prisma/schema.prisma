@@ -1,17 +1,52 @@
-generator client { provider = "prisma-client-js" }
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
-enum Role { resident collector manager admin }
-enum Lang { en sw }
-enum Stream { green blue black hazardous }
-enum RuleStatus { draft approved }
-enum QuerySource { rule fallback none }
-enum IncidentLevel { educate warning repeat_warning }
-enum LedgerType { earn redeem adjust }
-enum RedemptionStatus { requested approved fulfilled rejected }
+enum Role {
+  resident
+  collector
+  manager
+  admin
+}
+enum Lang {
+  en
+  sw
+}
+enum Stream {
+  green
+  blue
+  black
+  hazardous
+}
+enum RuleStatus {
+  draft
+  approved
+}
+enum QuerySource {
+  rule
+  fallback
+  none
+}
+enum IncidentLevel {
+  educate
+  warning
+  repeat_warning
+}
+enum LedgerType {
+  earn
+  redeem
+  adjust
+}
+enum RedemptionStatus {
+  requested
+  approved
+  fulfilled
+  rejected
+}
 
 model Estate {
   id String @id @default(uuid()) @db.Uuid
@@ -51,6 +86,7 @@ model Household {
 model User {
   id String @id @default(uuid()) @db.Uuid
   role Role
+  name String?
   phone String? @unique
   email String? @unique
   passwordHash String? @map("password_hash")
