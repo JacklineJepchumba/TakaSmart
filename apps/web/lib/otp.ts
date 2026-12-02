@@ -1,6 +1,6 @@
 /**
  * Phone sign-in with one-time codes.
- * Only residents already registered by their estate can sign in (no self sign-up).
+ * Only residents and collectors already registered by their estate can sign in (no self sign-up).
  * SMS sending is simulated until packages/channels has a real provider: in simulator mode
  * the code is returned so the sign-in page can show it as a "simulated SMS".
  */
@@ -34,8 +34,8 @@ export async function requestCode(rawPhone: string, now = new Date()): Promise<R
   if (!user) {
     return { ok: false, error: "This number isn't registered with an estate yet. Ask your estate manager, or try the demo." };
   }
-  if (user.role !== "resident") {
-    return { ok: false, error: "Staff sign-in comes with the collector and manager apps. For now, try the demo." };
+  if (user.role !== "resident" && user.role !== "collector") {
+    return { ok: false, error: "Manager sign-in comes with the manager dashboard. For now, try the demo." };
   }
   if (!isSimulator()) return { ok: false, error: "SMS sending isn't set up yet. Please try the demo." };
 
@@ -58,7 +58,7 @@ export async function requestCode(rawPhone: string, now = new Date()): Promise<R
   return { ok: true, phone, simulatedCode: code };
 }
 
-export type VerifyResult = { ok: true; userId: string } | { ok: false; error: string };
+export type VerifyResult = { ok: true; userId: string; role: "resident" | "collector" } | { ok: false; error: string };
 
 export async function verifyCode(rawPhone: string, rawCode: string, now = new Date()): Promise<VerifyResult> {
   const phone = normalizePhone(rawPhone);
@@ -83,7 +83,9 @@ export async function verifyCode(rawPhone: string, rawCode: string, now = new Da
 
   await prisma.otpChallenge.update({ where: { id: challenge.id }, data: { consumedAt: now } });
   const user = await prisma.user.findUnique({ where: { phone } });
-  if (!user || user.role !== "resident") return { ok: false, error: "This account can't sign in here." };
+  if (!user || (user.role !== "resident" && user.role !== "collector")) {
+    return { ok: false, error: "This account can't sign in here." };
+  }
   if (!user.phoneVerifiedAt) await prisma.user.update({ where: { id: user.id }, data: { phoneVerifiedAt: now } });
-  return { ok: true, userId: user.id };
+  return { ok: true, userId: user.id, role: user.role };
 }

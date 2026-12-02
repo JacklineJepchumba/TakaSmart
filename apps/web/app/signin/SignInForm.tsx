@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowRight, MessageSquareText, Phone } from "lucide-react";
-import { signInAction, startDemoAction, type SignInState } from "./actions";
+import { signInAction, startCollectorDemoAction, startDemoAction, type SignInState } from "./actions";
 
 function Submit({
   children,
@@ -34,7 +34,7 @@ function Submit({
   );
 }
 
-export function SignInForm() {
+export function SignInForm({ collectorDemo }: { collectorDemo: boolean }) {
   const [state, action] = useActionState<SignInState, FormData>(signInAction, { step: "phone" });
 
   return (
@@ -113,6 +113,13 @@ export function SignInForm() {
         <Submit variant="outline">Explore the demo</Submit>
       </form>
       <p className="text-center text-xs text-muted">See Wanjiru&apos;s household in Demo Estate. No sign-in needed.</p>
+      {collectorDemo && (
+        <form action={startCollectorDemoAction} className="text-center">
+          <button type="submit" className="text-xs font-semibold text-accent-600 underline underline-offset-2">
+            Are you a collector? Try the collector demo
+          </button>
+        </form>
+      )}
     </div>
   );
 }

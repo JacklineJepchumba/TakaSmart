@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Leaf, Recycle, Trash2 } from "lucide-react";
 import { brand } from "../../../../config/brand";
+import { hasDatabase } from "@takasmart/db";
 import { getSession } from "@/lib/session";
 import { SignInForm } from "./SignInForm";
 
@@ -8,7 +9,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: `Sign in · ${brand.name}` };
 
 export default async function SignInPage() {
-  if (await getSession()) redirect("/");
+  const session = await getSession();
+  if (session) redirect(session.role === "collector" ? "/collect" : "/");
 
   return (
     <main className="flex min-h-dvh flex-col px-6 pb-10 pt-12">
@@ -34,7 +36,7 @@ export default async function SignInPage() {
       <section className="mt-8 rounded-3xl bg-white/60 p-5 ring-1 ring-line">
         <h2 className="text-lg font-bold">Sign in</h2>
         <p className="mb-4 mt-1 text-xs text-muted">Use the phone number your estate registered. We&apos;ll text you a code.</p>
-        <SignInForm />
+        <SignInForm collectorDemo={hasDatabase()} />
       </section>
 
       <p className="mt-auto pt-8 text-center text-[11px] text-muted">

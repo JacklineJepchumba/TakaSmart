@@ -14,7 +14,7 @@ const items = [
 
 export function BottomNav() {
   const path = usePathname();
-  if (path.startsWith("/assistant") || path.startsWith("/signin")) return null;
+  if (path.startsWith("/assistant") || path.startsWith("/signin") || path.startsWith("/collect")) return null;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[440px] px-3 pb-[max(env(safe-area-inset-bottom),10px)]">
