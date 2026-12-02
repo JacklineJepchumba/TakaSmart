@@ -1,8 +1,11 @@
 import { User } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { resident } from "@/lib/demo-data";
+import { getResidentData } from "@/lib/data";
 
-export default function ProfilePage() {
+export const dynamic = "force-dynamic";
+
+export default async function ProfilePage() {
+  const { resident } = await getResidentData();
   return (
     <main className="px-5 pb-36 pt-3">
       <PageHeader title="Profile" back="/" />

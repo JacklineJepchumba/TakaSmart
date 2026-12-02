@@ -4,15 +4,14 @@ import { Camera, CircleCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { StreamIcon } from "@/components/StreamIcon";
 import { streamMeta } from "@/lib/streams";
-import { formatDate, formatKg, getPickup, pickups } from "@/lib/demo-data";
+import { getPickupById } from "@/lib/data";
+import { formatDate, formatKg } from "@/lib/format";
 
-export function generateStaticParams() {
-  return pickups.map((p) => ({ id: p.id }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function PickupDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = getPickup(id);
+  const p = await getPickupById(id);
   if (!p) notFound();
   const m = streamMeta[p.stream];
 

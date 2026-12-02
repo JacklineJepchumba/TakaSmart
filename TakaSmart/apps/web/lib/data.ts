@@ -1,0 +1,91 @@
+/**
+ * Data layer for resident screens.
+ * - DATABASE_URL set: reads Postgres through Prisma (packages/db).
+ * - Not set: falls back to the demo data, so a preview deploy still works.
+ *
+ * Until sign-in exists, the "current resident" is the user whose phone is DEMO_RESIDENT_PHONE
+ * (default: the seeded demo resident). The sign-in PR replaces this with the session user.
+ */
+import "server-only";
+import { cache } from "react";
+import { getPrisma, hasDatabase } from "@takasmart/db";
+import { demoPickups, demoResident } from "./demo-data";
+import type { Pickup, ResidentData } from "./types";
+
+const DEMO_PHONE = "+254700000012";
+
+export const getResidentData = cache(async (): Promise<ResidentData> => {
+  if (!hasDatabase()) return { resident: demoResident, pickups: demoPickups, source: "demo" };
+
+  const prisma = getPrisma();
+  const user = await prisma.user.findFirst({
+    where: { role: "resident", phone: process.env.DEMO_RESIDENT_PHONE || DEMO_PHONE },
+    include: { household: { include: { estate: true, liners: { where: { active: true }, take: 1 } } } },
+  });
+  if (!user?.household) {
+    throw new Error("Demo resident not found. Run `npm run db:migrate` and `npm run db:seed` first.");
+  }
+  const household = user.household;
+  const estate = household.estate;
+
+  const [events, lastEntry, lastEarn] = await Promise.all([
+    prisma.collectionEvent.findMany({
+      where: { householdId: household.id },
+      orderBy: { collectedAt: "desc" },
+      take: 50,
+      include: { liner: true },
+    }),
+    prisma.creditLedger.findFirst({ where: { householdId: household.id }, orderBy: { createdAt: "desc" } }),
+    prisma.creditLedger.findFirst({
+      where: { householdId: household.id, type: "earn" },
+      orderBy: { createdAt: "desc" },
+      include: { run: { include: { revenue: true } } },
+    }),
+  ]);
+
+  // Collector names in one query (collection_events.collector_id has no FK relation yet).
+  const collectorIds = [...new Set(events.map((e) => e.collectorId))];
+  const collectors = await prisma.user.findMany({ where: { id: { in: collectorIds } }, select: { id: true, name: true } });
+  const nameOf = new Map(collectors.map((c) => [c.id, c.name ?? "Collector"]));
+
+  const pickups: Pickup[] = events.map((e) => ({
+    id: e.id,
+    collectedAt: e.collectedAt.toISOString(),
+    stream: "green", // pickups weigh the green (compost) liner
+    weightG: e.weightG,
+    contaminated: e.contaminated,
+    contaminationNote: e.contaminationNote,
+    collector: nameOf.get(e.collectorId) ?? "Collector",
+    linerQr: e.liner.qrCode,
+    status: e.contaminated ? "warning" : "verified",
+  }));
+
+  const periodStart = lastEarn?.run?.revenue.periodStart;
+  return {
+    source: "database",
+    pickups,
+    resident: {
+      firstName: user.name?.split(" ")[0] ?? "there",
+      household: household.unitLabel,
+      estate: estate.name,
+      address: [household.unitLabel, estate.name, estate.address].filter(Boolean).join(", "),
+      linerQr: household.liners[0]?.qrCode ?? "",
+      balanceCents: lastEntry?.balanceAfterCents ?? 0,
+      lastCreditRun:
+        lastEarn && periodStart
+          ? {
+              period: periodStart.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Africa/Nairobi" }),
+              amountCents: lastEarn.amountCents,
+            }
+          : null,
+      collectionDay: estate.collectionDay,
+      collectionTime: estate.collectionTime,
+      collector: pickups[0]?.collector ?? "your collector",
+    },
+  };
+});
+
+export async function getPickupById(id: string) {
+  const { pickups } = await getResidentData();
+  return pickups.find((p) => p.id === id) ?? null;
+}
