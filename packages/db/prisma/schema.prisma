@@ -334,3 +334,18 @@ model AuditLog {
   updatedAt DateTime @updatedAt @map("updated_at")
   @@map("audit_log")
 }
+
+/// One-time sign-in codes. The code itself is never stored, only an HMAC of it.
+model OtpChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at")
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([phone, createdAt])
+  @@map("otp_challenges")
+}
