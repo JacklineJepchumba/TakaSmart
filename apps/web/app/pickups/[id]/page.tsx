@@ -79,11 +79,23 @@ export default async function PickupDetailPage({ params }: { params: Promise<{ i
       )}
 
       <p className="mt-5 text-sm font-bold">Photo proof</p>
-      <div className="rings mt-2 flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-3xl bg-brand-200 text-brand-800">
-        <Camera className="size-8" />
-        <p className="text-xs font-medium">Collector photo appears here</p>
-        <p className="text-[10px] text-brand-700">Photos are deleted after 30 days</p>
-      </div>
+      {p.photoId ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/photos/${p.photoId}`}
+            alt="Photo of the liner contents taken by the collector"
+            className="mt-2 aspect-[4/3] w-full rounded-3xl object-cover ring-1 ring-line"
+          />
+          <p className="mt-1.5 text-[11px] text-muted">Photos are deleted 30 days after the pickup.</p>
+        </>
+      ) : (
+        <div className="rings mt-2 flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-3xl bg-brand-200 text-brand-800">
+          <Camera className="size-8" />
+          <p className="text-xs font-medium">No photo for this pickup</p>
+          <p className="text-[10px] text-brand-700">Collector photos are kept for 30 days</p>
+        </div>
+      )}
     </main>
   );
 }

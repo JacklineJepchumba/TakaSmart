@@ -38,7 +38,7 @@ export const getResidentData = cache(async (): Promise<ResidentData> => {
       where: { householdId: household.id },
       orderBy: { collectedAt: "desc" },
       take: 50,
-      include: { liner: true },
+      include: { liner: true, photo: { select: { id: true, expiresAt: true } } },
     }),
     prisma.creditLedger.findFirst({ where: { householdId: household.id }, orderBy: { createdAt: "desc" } }),
     prisma.creditLedger.findFirst({
@@ -63,6 +63,7 @@ export const getResidentData = cache(async (): Promise<ResidentData> => {
     collector: nameOf.get(e.collectorId) ?? "Collector",
     linerQr: e.liner.qrCode,
     status: e.contaminated ? "warning" : "verified",
+    photoId: e.photo && e.photo.expiresAt > new Date() ? e.photo.id : null,
   }));
 
   const periodStart = lastEarn?.run?.revenue.periodStart;
