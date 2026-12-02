@@ -3,12 +3,14 @@ import { CalendarDays, ChevronRight, MapPin, TriangleAlert } from "lucide-react"
 import { PageHeader } from "@/components/PageHeader";
 import { StreamIcon } from "@/components/StreamIcon";
 import { streamMeta } from "@/lib/streams";
-import { formatDate, formatKg, nextPickup, pickups, resident, verifiedGrams } from "@/lib/demo-data";
+import { getResidentData } from "@/lib/data";
+import { formatDate, formatKg, nextPickup, verifiedGrams } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default function PickupsPage() {
-  const next = nextPickup();
+export default async function PickupsPage() {
+  const { resident, pickups } = await getResidentData();
+  const next = nextPickup(resident);
   const warnings = pickups.filter((p) => p.contaminated).length;
 
   return (
@@ -42,7 +44,7 @@ export default function PickupsPage() {
       <section className="mt-4 grid grid-cols-3 gap-2">
         {[
           { label: "Pickups", value: String(pickups.length) },
-          { label: "Verified", value: formatKg(verifiedGrams()) },
+          { label: "Verified", value: formatKg(verifiedGrams(pickups)) },
           { label: "Warnings", value: String(warnings) },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl bg-white p-3 text-center ring-1 ring-line">

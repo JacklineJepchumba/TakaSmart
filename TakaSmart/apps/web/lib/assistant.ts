@@ -1,12 +1,13 @@
 /**
  * "Taka", the in-app assistant. Two engines share one contract:
- *  - LLM (Claude) when LLM_API_KEY is set, grounded in the sort rules and the resident's demo data
+ *  - LLM (Claude) when LLM_API_KEY is set, grounded in the sort rules and the resident's data
  *  - a rule-based simulator otherwise, so the demo works offline and for free
  * Both return a reply plus optional navigation links the UI renders as buttons.
  */
 import { findSortRules, STREAM_LABEL } from "@takasmart/core";
 import { rules } from "./streams";
-import { formatDate, formatKes, formatKg, nextPickup, pickups, resident, verifiedGrams } from "./demo-data";
+import { formatDate, formatKes, formatKg, nextPickup, verifiedGrams } from "./format";
+import type { ResidentData } from "./types";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -32,15 +33,15 @@ export const ROUTES: Record<string, string> = {
 
 export function isAllowedHref(href: string) {
   const path = href.split("#")[0].split("?")[0];
-  return path in ROUTES || /^\/pickups\/pk-\d+$/.test(path);
+  return path in ROUTES || /^\/pickups\/[\w-]{1,64}$/.test(path);
 }
 
 /* ------------------------------------------------------------------ */
 /* Context shared by both engines                                      */
 /* ------------------------------------------------------------------ */
 
-export function residentContext() {
-  const next = nextPickup();
+export function residentContext({ resident, pickups }: ResidentData) {
+  const next = nextPickup(resident);
   const history = pickups
     .map(
       (p) =>
@@ -50,14 +51,14 @@ export function residentContext() {
     )
     .join("\n");
   return `Resident: ${resident.firstName}, ${resident.address}. Liner QR: ${resident.linerQr}.
-Credits balance: ${formatKes(resident.balanceCents)}. Last credit run: ${resident.lastCreditRun.period}, ${formatKes(resident.lastCreditRun.amountCents)}.
-Verified compost total: ${formatKg(verifiedGrams())}.
+Credits balance: ${formatKes(resident.balanceCents)}. Last credit run: ${resident.lastCreditRun ? `${resident.lastCreditRun.period}, ${formatKes(resident.lastCreditRun.amountCents)}` : "none yet"}.
+Verified compost total: ${formatKg(verifiedGrams(pickups))}.
 Next pickup: ${next.label}, ${next.dateText} at ${next.time}. Usual collector: ${resident.collector}.
 Pickup history:
 ${history}`;
 }
 
-export function systemPrompt() {
+export function systemPrompt(data: ResidentData) {
   const ruleList = rules
     .map((r) => `- ${r.nameEn} (${r.nameSw}) -> ${r.stream}: ${r.reasonEn}${r.tipEn ? `. Tip: ${r.tipEn}` : ""}`)
     .join("\n");
@@ -85,8 +86,8 @@ ${routes}
 SORT RULES (green = compost, blue = recyclables, black = general waste, hazardous = separate drop-off, never in a liner)
 ${ruleList}
 
-RESIDENT DATA (demo)
-${residentContext()}`;
+RESIDENT DATA
+${residentContext(data)}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -95,7 +96,7 @@ ${residentContext()}`;
 
 const has = (text: string, words: string[]) => words.some((w) => new RegExp(`\\b${w}`, "i").test(text));
 
-export function simulate(messages: ChatMessage[]): ChatReply {
+export function simulate(messages: ChatMessage[], { resident, pickups }: ResidentData): ChatReply {
   const last = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const reply = (text: string, actions: NavAction[] = []): ChatReply => ({ reply: text, actions, source: "simulator" });
 
@@ -107,7 +108,7 @@ export function simulate(messages: ChatMessage[]): ChatReply {
   }
 
   if (has(last, ["next pickup", "when.*(pickup|collect)", "collection day", "lini", "pickup day", "come"])) {
-    const n = nextPickup();
+    const n = nextPickup(resident);
     return reply(
       `Your next pickup is ${n.label.toLowerCase() === "today" ? "today" : `${n.label}, ${n.dateText}`} from ${n.time}. Put your tied green liner outside the door before then.`,
       [{ label: "View pickups", href: "/pickups" }],
@@ -126,13 +127,13 @@ export function simulate(messages: ChatMessage[]): ChatReply {
 
   if (has(last, ["credit", "balance", "money", "earn", "pesa", "salio", "how much", "redeem", "reward"])) {
     return reply(
-      `You have ${formatKes(resident.balanceCents)} in compost credits. Credits come from compost sales: 15% of net revenue is shared by each household's verified kg. You've verified ${formatKg(verifiedGrams())} so far.`,
+      `You have ${formatKes(resident.balanceCents)} in compost credits. Credits come from compost sales: 15% of net revenue is shared by each household's verified kg. You've verified ${formatKg(verifiedGrams(pickups))} so far.`,
       [{ label: "Go to home", href: "/" }, { label: "Pickup history", href: "/pickups" }],
     );
   }
 
   if (has(last, ["history", "past pickup", "my pickups", "weigh"])) {
-    return reply(`You've had ${pickups.length} pickups recently, ${formatKg(verifiedGrams())} verified in total.`, [
+    return reply(`You've had ${pickups.length} pickups recently, ${formatKg(verifiedGrams(pickups))} verified in total.`, [
       { label: "View pickups", href: "/pickups" },
     ]);
   }

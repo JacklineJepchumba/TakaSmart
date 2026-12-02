@@ -9,7 +9,7 @@ TakaSmart is a mobile web app for households that sort waste into four color-cod
 
 **Live demo:** coming soon
 
-> **Status:** resident app prototype running on demo data. The sorting rules are an **unofficial draft**,
+> **Status:** resident app prototype, connected to PostgreSQL (demo data when no database is set). The sorting rules are an **unofficial draft**,
 > not TakaTaka's list, and the name "TakaSmart" needs TakaTaka's permission before any public or real pilot.
 
 **Pilot:** one estate, 50-100 households, weekly door collection.
@@ -24,6 +24,8 @@ TakaSmart is a mobile web app for households that sort waste into four color-cod
 | **Sort guide** | Browse all 36 draft sorting rules, grouped by liner |
 | **Ask Taka** | Chat with the AI assistant (centre button in the bottom nav) |
 | **Profile** | Placeholder: rewards, language (EN/SW) and consent settings come next |
+
+All screens and Taka read live data from Postgres when a database is configured.
 
 ### Ask Taka, the AI assistant
 
@@ -63,7 +65,10 @@ npm run dev
 
 Open http://localhost:3000. On a desktop, use your browser's device toolbar (phone size) for the intended look.
 
-To turn on the AI mode, create `apps/web/.env.local`:
+Without a database the app shows built-in demo data. Set `DATABASE_URL` (see [Database setup](#database-setup))
+and it reads everything from Postgres instead.
+
+To turn on the AI mode, add these to `TakaSmart/.env` (or `apps/web/.env.local`):
 
 ```bash
 LLM_API_KEY=your-anthropic-api-key
@@ -92,7 +97,8 @@ apps/web/                 Next.js resident app
   app/api/chat/           Ask Taka endpoint (Claude or simulator)
   components/             Bottom nav, balance card, liner cards, icons
   lib/assistant.ts        Taka's system prompt, navigation rules and offline simulator
-  lib/demo-data.ts        Demo resident, pickups and credits (until the API uses Postgres)
+  lib/data.ts             Resident data from Postgres, or demo data when DATABASE_URL is unset
+  lib/demo-data.ts        Demo resident, pickups and credits (same as the seed's Unit 12)
 packages/core/            Business logic: credits and sort-rule lookup (done); warnings, reminders (planned)
 packages/channels/        WhatsApp / SMS / OTP interfaces and simulators (planned)
 packages/db/              Prisma 7 schema (19 tables), migrations (incl. ledger guards), seed, shared client
@@ -121,12 +127,16 @@ npm run db:seed           # 36 draft rules, Demo Estate, 60 households, demo res
 negative and `credit_ledger` rows can't be updated or deleted. Because of that, the seed only runs on an
 empty database; use `npx prisma migrate reset` in `packages/db` to start over (dev only).
 
+Until sign-in exists, the app shows the resident whose phone is `DEMO_RESIDENT_PHONE`
+(default: the seeded Wanjiru in Unit 12).
+
 ## Roadmap
 
 - [x] Architecture, database schema and credit model
 - [x] Resident app: Home, Pickups, Pickup details, Sort guide
 - [x] Ask Taka AI assistant with offline fallback
-- [ ] Connect the app to Postgres and add sign-in (phone OTP)
+- [x] Connect the app to Postgres
+- [ ] Sign-in with phone OTP
 - [ ] Collector PWA: scan liner QR, weigh, photo, flag contamination
 - [ ] Rewards, redemptions and language switch (EN/SW)
 - [ ] Manager dashboard and credit runs

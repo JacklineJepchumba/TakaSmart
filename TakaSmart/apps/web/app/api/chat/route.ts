@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { isAllowedHref, simulate, systemPrompt, type ChatMessage, type ChatReply, type NavAction } from "@/lib/assistant";
+import { getResidentData } from "@/lib/data";
+import type { ResidentData } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -23,12 +25,12 @@ function clean(body: unknown): ChatMessage[] | null {
   return msgs.length ? msgs : null;
 }
 
-async function askClaude(messages: ChatMessage[], apiKey: string): Promise<ChatReply> {
+async function askClaude(messages: ChatMessage[], data: ResidentData, apiKey: string): Promise<ChatReply> {
   const client = new Anthropic({ apiKey });
   const res = await client.messages.create({
     model: process.env.LLM_MODEL || "claude-haiku-5-5",
     max_tokens: 400,
-    system: systemPrompt(),
+    system: systemPrompt(data),
     messages,
     tools: [
       {
@@ -71,14 +73,15 @@ export async function POST(req: Request) {
   const messages = clean(body);
   if (!messages) return Response.json({ error: "Send at least one user message" }, { status: 400 });
 
+  const data = await getResidentData();
   const apiKey = process.env.LLM_API_KEY;
-  if (!apiKey) return Response.json(simulate(messages));
+  if (!apiKey) return Response.json(simulate(messages, data));
 
   try {
-    return Response.json(await askClaude(messages, apiKey));
+    return Response.json(await askClaude(messages, data, apiKey));
   } catch (err) {
     // Never leave the resident without an answer: fall back to the simulator.
     console.error("[assistant] LLM call failed, using simulator:", err instanceof Error ? err.message : err);
-    return Response.json(simulate(messages));
+    return Response.json(simulate(messages, data));
   }
 }
