@@ -13,6 +13,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     online: t(lang, "chat.online"),
     placeholder: t(lang, "chat.placeholder"),
     send: t(lang, "chat.send"),
+    photo: t(lang, "chat.photo"),
+    photoQuestion: t(lang, "chat.photoQuestion"),
     suggestions: (["chat.s1", "chat.s2", "chat.s3", "chat.s4", "chat.s5"] as const).map((k) => t(lang, k)),
   };
   return <Chat text={text} initialQuestion={q?.slice(0, 300)} />;

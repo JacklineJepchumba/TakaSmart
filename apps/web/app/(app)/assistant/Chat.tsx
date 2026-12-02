@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronLeft, SendHorizontal, Sparkles } from "lucide-react";
+import { ArrowRight, Camera, ChevronLeft, SendHorizontal, Sparkles } from "lucide-react";
+import { shrinkPhoto } from "@/lib/image";
 import type { ChatMessage, NavAction } from "@/lib/assistant";
 
 interface Turn extends ChatMessage {
   actions?: NavAction[];
+  image?: string; // data URL shown in the chat; sent once with that question
 }
 
 export interface ChatText {
@@ -17,6 +19,8 @@ export interface ChatText {
   online: string;
   placeholder: string;
   send: string;
+  photo: string;
+  photoQuestion: string;
   suggestions: string[];
 }
 
@@ -39,10 +43,30 @@ export function Chat({ text: copy, initialQuestion }: { text: ChatText; initialQ
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns, busy]);
 
-  async function send(text: string) {
+  const photoInput = useRef<HTMLInputElement>(null);
+
+  async function sendPhoto(file: File | undefined) {
+    if (!file || busy) return;
+    try {
+      const small = await shrinkPhoto(file, 768, 0.7);
+      const image = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result));
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(small);
+      });
+      await send(input.trim() || copy.photoQuestion, image);
+    } catch {
+      setTurns((t) => [...t, { role: "assistant", content: copy.error }]);
+    } finally {
+      if (photoInput.current) photoInput.current.value = "";
+    }
+  }
+
+  async function send(text: string, image?: string) {
     const q = text.trim();
     if (!q || busy) return;
-    const next: Turn[] = [...turns, { role: "user", content: q }];
+    const next: Turn[] = [...turns, { role: "user", content: q, image }];
     setTurns(next);
     setInput("");
     setBusy(true);
@@ -51,7 +75,7 @@ export function Chat({ text: copy, initialQuestion }: { text: ChatText; initialQ
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // The greeting is UI-only, so it isn't sent.
-        body: JSON.stringify({ messages: next.slice(1).map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({ messages: next.slice(1).map(({ role, content }) => ({ role, content })), image }),
       });
       if (!res.ok) throw new Error(String(res.status));
       const data: { reply: string; actions: NavAction[]; source: "llm" | "simulator" } = await res.json();
@@ -93,6 +117,10 @@ export function Chat({ text: copy, initialQuestion }: { text: ChatText; initialQ
         {turns.map((t, i) => (
           <div key={i} className={`flex ${t.role === "user" ? "justify-end" : "justify-start"}`}>
             <div className="max-w-[82%]">
+              {t.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={t.image} alt="" className="mb-1 ml-auto max-h-48 rounded-2xl object-cover ring-1 ring-line" />
+              )}
               <div
                 className={`whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   t.role === "user"
@@ -151,6 +179,23 @@ export function Chat({ text: copy, initialQuestion }: { text: ChatText; initialQ
         }}
         className="flex items-center gap-2 border-t border-line bg-white px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-3"
       >
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => sendPhoto(e.target.files?.[0])}
+        />
+        <button
+          type="button"
+          onClick={() => photoInput.current?.click()}
+          disabled={busy}
+          aria-label={copy.photo}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 disabled:opacity-40"
+        >
+          <Camera className="size-5" />
+        </button>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}

@@ -8,8 +8,8 @@ import { SignInForm } from "./SignInForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Sign in · ${brand.name}` };
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
-  const { deleted } = await searchParams;
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ deleted?: string; scan?: string }> }) {
+  const { deleted, scan } = await searchParams;
   const session = await getSession();
   if (session) redirect(HOME_FOR[session.role]);
 
@@ -34,6 +34,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
+      {scan && (
+        <p className="mt-6 rounded-2xl bg-accent-100 p-3 text-center text-sm text-accent-600">
+          {scan === "invalid"
+            ? "That QR code isn't a TakaSmart liner we know. Sign in, or try the demo."
+            : `You scanned liner ${scan}. Sign in to ask Taka what goes where, or try the demo.`}
+        </p>
+      )}
       {deleted && (
         <p className="mt-6 rounded-2xl bg-brand-50 p-3 text-center text-sm text-brand-800">
           Your data has been deleted. Thank you for composting with us.

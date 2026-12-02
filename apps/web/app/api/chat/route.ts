@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {
   bestSortMatch,
+  replyLang,
   isAllowedHref,
   simulate,
   systemPrompt,
@@ -37,13 +38,13 @@ function clean(body: unknown): ChatMessage[] | null {
   return msgs.length ? msgs : null;
 }
 
-async function askClaude(messages: ChatMessage[], data: AssistantContext, apiKey: string): Promise<ChatReply> {
+async function askClaude(messages: ChatMessage[], data: AssistantContext, apiKey: string, image?: string): Promise<ChatReply> {
   const client = new Anthropic({ apiKey });
   const res = await client.messages.create({
     model: process.env.LLM_MODEL || "claude-haiku-5-5",
     max_tokens: 400,
-    system: systemPrompt(data),
-    messages,
+    system: systemPrompt(data) + (image ? PHOTO_NOTE : ""),
+    messages: image ? withImage(messages, image) : messages,
     tools: [
       {
         name: "show_link",
@@ -75,6 +76,34 @@ async function askClaude(messages: ChatMessage[], data: AssistantContext, apiKey
   return { reply: reply.trim(), actions, source: "llm" };
 }
 
+const PHOTO_NOTE = `
+
+PHOTOS: the last message has a photo of an item. This is a best-effort guess: start with "From the photo, this looks like …", then give the liner from the rules. If you can't tell what it is, or it matches no rule, say so and ask them to type the item's name. Never guess a hazardous item is safe.`;
+
+/** Attaches the photo to the last user message (Claude vision). */
+function withImage(messages: ChatMessage[], image: string) {
+  const data = image.replace(/^data:image\/jpeg;base64,/, "");
+  return messages.map((m, i) =>
+    i === messages.length - 1
+      ? {
+          role: m.role,
+          content: [
+            { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } },
+            { type: "text" as const, text: m.content },
+          ],
+        }
+      : m,
+  );
+}
+
+/** Only small JPEGs from the app's own resizer. */
+function readImage(body: unknown): string | undefined {
+  const image = (body as { image?: unknown })?.image;
+  if (typeof image !== "string" || !image) return undefined;
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 1_500_000) return "invalid";
+  return image;
+}
+
 export async function POST(req: Request) {
   let body: unknown;
   try {
@@ -91,20 +120,32 @@ export async function POST(req: Request) {
   const [resident, rules, lang] = await Promise.all([getResidentData(), getRules(), getLang()]);
   const data: AssistantContext = { ...resident, rules, lang };
   const question = messages[messages.length - 1]?.content ?? "";
+  const image = readImage(body);
+  if (image === "invalid") return Response.json({ error: "That photo couldn't be read" }, { status: 400 });
 
   let answer: ChatReply;
   const apiKey = process.env.LLM_API_KEY;
+  // F3: without a working AI connection, ask for the item's name instead of guessing from a photo.
+  const photoFallback = (): ChatReply => ({
+    reply:
+      replyLang(question, lang) === "sw"
+        ? "Siwezi kuangalia picha sasa hivi. Tafadhali andika jina la kitu, kwa mfano \"maganda ya mayai\"."
+        : "I can't look at photos right now. Please type the item's name, like \"eggshells\".",
+    actions: [],
+    source: "simulator",
+  });
+  if (image && !apiKey) return Response.json(photoFallback());
   if (!apiKey) answer = simulate(messages, data);
   else {
     try {
-      answer = await askClaude(messages, data, apiKey);
+      answer = await askClaude(messages, data, apiKey, image);
     } catch (err) {
       // Never leave the resident without an answer: fall back to the simulator.
       console.error("[assistant] LLM call failed, using simulator:", err instanceof Error ? err.message : err);
-      answer = simulate(messages, data);
+      answer = image ? photoFallback() : simulate(messages, data);
     }
   }
   // Log sorting questions so unclear ones reach the manager's review queue (F15).
-  await logSortQuery(session, question, bestSortMatch(question, rules), answer.source).catch(() => {});
+  if (!image) await logSortQuery(session, question, bestSortMatch(question, rules), answer.source).catch(() => {});
   return Response.json(answer);
 }

@@ -3,23 +3,8 @@
 import { useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
 
-const MAX_SIDE = 1024;
-const QUALITY = 0.7;
-
-/** Shrinks a camera photo to at most 1024 px as a JPEG (~100-200 KB) before upload. */
-export async function shrinkPhoto(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read the photo"))), "image/jpeg", QUALITY),
-  );
-  return new File([blob], "pickup.jpg", { type: "image/jpeg" });
-}
+export { shrinkPhoto } from "@/lib/image";
+import { shrinkPhoto } from "@/lib/image";
 
 /**
  * Camera button for the pickup form. The resized photo replaces the input's file, so the
