@@ -3,17 +3,20 @@ import { ArrowRight, Bell, CalendarDays, ChevronDown, Sparkles } from "lucide-re
 import { BalanceCard } from "@/components/BalanceCard";
 import { LinerCard } from "@/components/LinerCard";
 import { STREAMS } from "@/lib/streams";
+import { DemoBanner } from "@/components/DemoBanner";
 import { getResidentData } from "@/lib/data";
 import { formatKes, formatKg, greeting, nextPickup, thisQuarter, verifiedGrams } from "@/lib/format";
 
 export const dynamic = "force-dynamic"; // greeting and next pickup depend on the current time
 
 export default async function HomePage() {
-  const { resident, pickups } = await getResidentData();
+  const { resident, pickups, isDemo } = await getResidentData();
   const next = nextPickup(resident);
   const quarter = thisQuarter(pickups);
 
   return (
+    <>
+    {isDemo && <DemoBanner />}
     <main className="px-5 pb-36 pt-5">
       <header className="flex items-start justify-between">
         <div>
@@ -87,5 +90,6 @@ export default async function HomePage() {
         </div>
       </Link>
     </main>
+    </>
   );
 }

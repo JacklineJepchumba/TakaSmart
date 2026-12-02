@@ -30,4 +30,5 @@ export interface ResidentData {
   resident: Resident;
   pickups: Pickup[]; // newest first
   source: "database" | "demo";
+  isDemo: boolean; // opened with "Explore the demo"
 }
