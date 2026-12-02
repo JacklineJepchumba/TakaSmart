@@ -10,6 +10,7 @@ export interface Pickup {
   collector: string;
   linerQr: string;
   status: "verified" | "warning";
+  photoId?: string | null; // only while the photo is kept (30 days)
 }
 
 export interface Resident {

@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@takasmart/core", "@takasmart/db"],
   // Prisma's driver adapter uses node-postgres, which must stay a server-side require.
   serverExternalPackages: ["pg", "@prisma/adapter-pg"],
+  // Pickup photos are shrunk on the phone first (~150 KB); this leaves headroom.
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   turbopack: { root: fileURLToPath(new URL("../..", import.meta.url)) },
 };
 

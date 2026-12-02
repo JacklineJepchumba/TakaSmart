@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { Minus, Plus, TriangleAlert } from "lucide-react";
 import { CONTAMINATION_NOTES, parseWeightKg } from "@takasmart/core";
 import { recordPickupAction, type PickupFormState } from "../actions";
+import { PhotoPicker } from "./PhotoPicker";
 
 const STEP = 0.1;
 
@@ -37,7 +38,7 @@ export function PickupForm({ linerCode }: { linerCode: string }) {
   };
 
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} encType="multipart/form-data" className="space-y-5">
       <input type="hidden" name="linerCode" value={linerCode} />
       <input type="hidden" name="clientEventId" value={clientEventId} />
 
@@ -125,6 +126,8 @@ export function PickupForm({ linerCode }: { linerCode: string }) {
           </div>
         )}
       </section>
+
+      <PhotoPicker />
 
       {state.error && (
         <p role="alert" className="rounded-2xl bg-stream-hazardous-soft p-3 text-sm font-medium text-stream-hazardous">
