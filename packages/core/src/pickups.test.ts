@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { incidentLevel, normalizeLinerCode, parseWeightKg } from "./pickups";
+import { describeContamination, incidentLevel, normalizeLinerCode, parseWeightKg } from "./pickups";
 
 describe("parseWeightKg", () => {
   it("reads the ways collectors type weights", () => {
@@ -31,5 +31,16 @@ describe("incidentLevel", () => {
     expect(incidentLevel(1)).toBe("warning");
     expect(incidentLevel(2)).toBe("repeat_warning");
     expect(incidentLevel(7)).toBe("repeat_warning");
+  });
+});
+
+describe("describeContamination", () => {
+  it("turns quick notes into the item and the right liner, in both languages", () => {
+    expect(describeContamination("Plastic bag in the green liner", "en")).toEqual({ item: "a plastic bag", stream: "black" });
+    expect(describeContamination("Glass or metal mixed in", "sw")).toEqual({ item: "kioo au chuma", stream: "blue" });
+  });
+  it("keeps free-text notes and falls back when empty", () => {
+    expect(describeContamination("old shoes", "en")).toEqual({ item: "old shoes", stream: "black" });
+    expect(describeContamination("", "en").item).toBe("items that don't belong");
   });
 });

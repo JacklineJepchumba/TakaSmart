@@ -9,10 +9,11 @@ export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Sign in or open the demo first" }, { status: 401 });
   }
-  return NextResponse.redirect(new URL("/signin", request.url));
+  const to = request.nextUrl.pathname.startsWith("/manage") ? "/manage/signin" : "/signin";
+  return NextResponse.redirect(new URL(to, request.url));
 }
 
 export const config = {
   // Everything except the sign-in page, cron jobs (they check CRON_SECRET), Next internals and static files.
-  matcher: ["/((?!signin|api/cron|sw\\.js|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|ico|webp|woff2?)$).*)"],
+  matcher: ["/((?!signin|manage/signin|l/|api/cron|sw\\.js|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|ico|webp|woff2?)$).*)"],
 };

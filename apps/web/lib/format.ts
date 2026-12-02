@@ -1,5 +1,6 @@
 /** Formatting and time helpers. Money is KES cents, weight is grams, times are shown in Nairobi time. */
 import type { Pickup, Resident } from "./types";
+import { locale, t, type Lang } from "./i18n";
 
 const TZ = "Africa/Nairobi";
 
@@ -11,7 +12,8 @@ export const formatKg = (grams: number) => `${(grams / 1000).toLocaleString("en-
 export const formatDate = (
   iso: string,
   opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" },
-) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, ...opts }).format(new Date(iso));
+  lang: Lang = "en",
+) => new Intl.DateTimeFormat(locale(lang), { timeZone: TZ, ...opts }).format(new Date(iso));
 
 /** Verified kg = uncontaminated pickups only (open item: confirm with TakaTaka). */
 export const verifiedGrams = (list: Pickup[]) =>
@@ -25,7 +27,7 @@ export function thisQuarter(list: Pickup[], now = new Date()) {
 }
 
 /** Next collection for the resident's estate, computed in Nairobi time. */
-export function nextPickup(resident: Pick<Resident, "collectionDay" | "collectionTime">, now = new Date()) {
+export function nextPickup(resident: Pick<Resident, "collectionDay" | "collectionTime">, now = new Date(), lang: Lang = "en") {
   const nairobi = new Date(now.toLocaleString("en-US", { timeZone: TZ }));
   const [h, m] = resident.collectionTime.split(":").map(Number);
   const target = new Date(nairobi);
@@ -33,16 +35,16 @@ export function nextPickup(resident: Pick<Resident, "collectionDay" | "collectio
   let days = (resident.collectionDay - nairobi.getDay() + 7) % 7;
   if (days === 0 && nairobi >= target) days = 7;
   target.setDate(target.getDate() + days);
-  const label = days === 0 ? "Today" : days === 1 ? "Tomorrow" : target.toLocaleDateString("en-GB", { weekday: "long" });
+  const label = days === 0 ? t(lang, "day.today") : days === 1 ? t(lang, "day.tomorrow") : target.toLocaleDateString(locale(lang), { weekday: "long" });
   return {
     daysAway: days,
     label,
-    dateText: target.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+    dateText: target.toLocaleDateString(locale(lang), { day: "numeric", month: "short" }),
     time: resident.collectionTime,
   };
 }
 
-export function greeting(now = new Date()) {
+export function greeting(now = new Date(), lang: Lang = "en") {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hour12: false }).format(now));
-  return hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+  return t(lang, hour < 12 ? "home.morning" : hour < 17 ? "home.afternoon" : "home.evening");
 }

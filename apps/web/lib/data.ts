@@ -11,12 +11,13 @@ import { cache } from "react";
 import { getPrisma, hasDatabase } from "@takasmart/db";
 import { demoPickups, demoResident } from "./demo-data";
 import { requireSession } from "./session";
+import { needsConsent } from "./account";
 import { redirect } from "next/navigation";
 import type { Pickup, ResidentData } from "./types";
 
 export const getResidentData = cache(async (): Promise<ResidentData> => {
   const session = await requireSession();
-  if (session.role === "collector") redirect("/collect");
+  if (session.role !== "resident") redirect(session.role === "collector" ? "/collect" : "/manage");
   if (!hasDatabase() || !session.sub) {
     return { resident: demoResident, pickups: demoPickups, source: "demo", isDemo: true };
   }
@@ -26,10 +27,12 @@ export const getResidentData = cache(async (): Promise<ResidentData> => {
     where: { id: session.sub },
     include: { household: { include: { estate: true, liners: { where: { active: true }, take: 1 } } } },
   });
-  if (!user?.household || user.role !== "resident") {
-    // Stale session (user removed or moved): clear it and start over.
+  if (!user?.household || user.role !== "resident" || user.deletedAt) {
+    // Stale session (user removed, moved or deleted): clear it and start over.
     redirect("/signout");
   }
+  // Real residents accept the privacy notice once before using the app.
+  if (!session.demo && (await needsConsent(user.id))) redirect("/welcome");
   const household = user.household;
   const estate = household.estate;
 
@@ -95,4 +98,16 @@ export const getResidentData = cache(async (): Promise<ResidentData> => {
 export async function getPickupById(id: string) {
   const { pickups } = await getResidentData();
   return pickups.find((p) => p.id === id) ?? null;
+}
+
+/** The signed-in resident's messages (reminders, impact, tips), newest first. Empty in the no-database demo. */
+export async function getMyMessages(limit = 50) {
+  const session = await requireSession();
+  if (session.role !== "resident" || !session.sub || !hasDatabase()) return [];
+  return getPrisma().message.findMany({
+    where: { userId: session.sub, direction: "out", templateKey: { not: "otp" } },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: { id: true, templateKey: true, body: true, status: true, channel: true, createdAt: true },
+  });
 }

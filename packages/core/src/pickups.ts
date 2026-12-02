@@ -50,11 +50,24 @@ export const INCIDENT_MESSAGE: Record<IncidentLevel, string> = {
   repeat_warning: "A repeat reminder, and the estate manager is told",
 };
 
-/** Quick notes a collector can tap when flagging contamination. */
-export const CONTAMINATION_NOTES = [
-  "Plastic bag in the green liner",
-  "Plastic or packaging mixed in",
-  "Glass or metal mixed in",
-  "Hazardous item (battery, medicine, sharp)",
-  "Liner not tied / leaking",
-] as const;
+/**
+ * Quick notes a collector can tap when flagging contamination, with what the resident is told:
+ * the item (English/Swahili) and which liner it belongs in.
+ */
+export const CONTAMINATION_DETAILS = {
+  "Plastic bag in the green liner": { item: { en: "a plastic bag", sw: "mfuko wa plastiki" }, stream: "black" },
+  "Plastic or packaging mixed in": { item: { en: "plastic packaging", sw: "vifungashio vya plastiki" }, stream: "blue" },
+  "Glass or metal mixed in": { item: { en: "glass or metal", sw: "kioo au chuma" }, stream: "blue" },
+  "Hazardous item (battery, medicine, sharp)": { item: { en: "a hazardous item", sw: "kitu hatari" }, stream: "hazardous" },
+  "Liner not tied / leaking": { item: { en: "a leaking, untied liner", sw: "mfuko usiofungwa unaovuja" }, stream: "green" },
+} as const;
+
+export const CONTAMINATION_NOTES = Object.keys(CONTAMINATION_DETAILS) as (keyof typeof CONTAMINATION_DETAILS)[];
+
+/** What to tell the resident for a collector's note (a quick note or free text). */
+export function describeContamination(note: string | null | undefined, lang: "en" | "sw") {
+  const known = note ? CONTAMINATION_DETAILS[note as keyof typeof CONTAMINATION_DETAILS] : undefined;
+  if (known) return { item: known.item[lang], stream: known.stream as string };
+  const text = (note ?? "").trim();
+  return { item: text || (lang === "sw" ? "vitu visivyofaa" : "items that don't belong"), stream: "black" };
+}

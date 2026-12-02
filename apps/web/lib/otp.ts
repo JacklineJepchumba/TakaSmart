@@ -1,14 +1,16 @@
 /**
  * Phone sign-in with one-time codes.
  * Only residents and collectors already registered by their estate can sign in (no self sign-up).
- * SMS sending is simulated until packages/channels has a real provider: in simulator mode
- * the code is returned so the sign-in page can show it as a "simulated SMS".
+ * Codes go out through packages/channels: by SMS when CHANNEL_MODE=live (Africa's Talking),
+ * otherwise the code is returned so the sign-in page can show it as a "simulated SMS".
  */
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { normalizeKenyanPhone } from "@takasmart/core";
 import { getPrisma } from "@takasmart/db";
+import { getChannel } from "@takasmart/channels";
 import { secret } from "./session";
+import { notifyUser } from "./messaging";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_AFTER_MS = 30 * 1000;
@@ -17,7 +19,7 @@ const MAX_CODES_PER_HOUR = 5;
 
 export const normalizePhone = normalizeKenyanPhone;
 
-export const isSimulator = () => (process.env.CHANNEL_MODE ?? "simulator") === "simulator";
+export const isSimulator = () => !getChannel().live;
 
 const hashCode = (phone: string, code: string) => createHmac("sha256", secret()).update(`${phone}:${code}`).digest("hex");
 
@@ -37,7 +39,6 @@ export async function requestCode(rawPhone: string, now = new Date()): Promise<R
   if (user.role !== "resident" && user.role !== "collector") {
     return { ok: false, error: "Manager sign-in comes with the manager dashboard. For now, try the demo." };
   }
-  if (!isSimulator()) return { ok: false, error: "SMS sending isn't set up yet. Please try the demo." };
 
   const recent = await prisma.otpChallenge.findMany({
     where: { phone, createdAt: { gte: new Date(now.getTime() - 60 * 60 * 1000) } },
@@ -55,7 +56,10 @@ export async function requestCode(rawPhone: string, now = new Date()): Promise<R
   await prisma.otpChallenge.create({
     data: { phone, codeHash: hashCode(phone, code), expiresAt: new Date(now.getTime() + CODE_TTL_MS) },
   });
-  return { ok: true, phone, simulatedCode: code };
+  if (isSimulator()) return { ok: true, phone, simulatedCode: code };
+  const sent = await notifyUser(user.id, "otp", { code });
+  if (sent !== "sent") return { ok: false, error: "We couldn't send the SMS just now. Try again in a minute." };
+  return { ok: true, phone };
 }
 
 export type VerifyResult = { ok: true; userId: string; role: "resident" | "collector" } | { ok: false; error: string };
