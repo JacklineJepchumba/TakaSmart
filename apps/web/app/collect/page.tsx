@@ -5,6 +5,7 @@ import { getCollector } from "@/lib/collector";
 import { getRoute } from "@/lib/pickups";
 import { CollectorHeader } from "./CollectorHeader";
 import { RouteList } from "./RouteList";
+import { PendingSync } from "./PendingSync";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Today's route · TakaSmart" };
@@ -73,7 +74,11 @@ export default async function CollectorRoutePage({ searchParams }: { searchParam
           </div>
         </section>
 
+        <PendingSync />
         <RouteList stops={stops} />
+        <Link href="/collect/offline" className="block text-center text-xs font-semibold text-brand-700 underline underline-offset-2">
+          Weak signal? Record pickups offline
+        </Link>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[440px] bg-gradient-to-t from-canvas via-canvas to-transparent px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-6">

@@ -6,6 +6,7 @@ import { Minus, Plus, TriangleAlert } from "lucide-react";
 import { CONTAMINATION_NOTES, parseWeightKg } from "@takasmart/core";
 import { recordPickupAction, type PickupFormState } from "../actions";
 import { PhotoPicker } from "./PhotoPicker";
+import { enqueue, fileToDataUrl } from "@/lib/offline-queue";
 
 const STEP = 0.1;
 
@@ -29,6 +30,24 @@ export function PickupForm({ linerCode }: { linerCode: string }) {
   const [weight, setWeight] = useState("");
   const [contaminated, setContaminated] = useState(false);
   const [note, setNote] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+
+  // No signal when saving: keep the pickup on the phone instead of failing.
+  async function saveOffline(e: React.FormEvent<HTMLFormElement>) {
+    if (navigator.onLine) return; // normal online save through the server action
+    e.preventDefault();
+    if (grams === null) return;
+    enqueue({
+      clientEventId,
+      linerCode,
+      weightKg: weight,
+      contaminated,
+      note: contaminated ? note.trim() : "",
+      collectedAt: new Date().toISOString(),
+      photo: photo ? await fileToDataUrl(photo) : null,
+    });
+    window.location.assign("/collect/offline");
+  }
 
   const grams = parseWeightKg(weight);
   const bump = (d: number) => {
@@ -38,7 +57,7 @@ export function PickupForm({ linerCode }: { linerCode: string }) {
   };
 
   return (
-    <form action={action} encType="multipart/form-data" className="space-y-5">
+    <form action={action} onSubmit={saveOffline} encType="multipart/form-data" className="space-y-5">
       <input type="hidden" name="linerCode" value={linerCode} />
       <input type="hidden" name="clientEventId" value={clientEventId} />
 
@@ -127,7 +146,7 @@ export function PickupForm({ linerCode }: { linerCode: string }) {
         )}
       </section>
 
-      <PhotoPicker />
+      <PhotoPicker onChange={setPhoto} />
 
       {state.error && (
         <p role="alert" className="rounded-2xl bg-stream-hazardous-soft p-3 text-sm font-medium text-stream-hazardous">
