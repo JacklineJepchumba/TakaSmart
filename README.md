@@ -7,15 +7,18 @@ TakaSmart is a mobile web app for households that sort waste into four color-cod
 (separate drop-off). Residents see their pickups, verified kilograms and compost credits, and can ask
 **Taka**, the built-in AI assistant, where any item goes.
 
-**Live demo:** [taka-smart-beryl.vercel.app](https://taka-smart-beryl.vercel.app/). Tap **Explore the demo** on the sign-in page
-to look around Wanjiru's household without an account. Best on a phone or in a phone-sized window.
+**Live demo:** [taka-smart-beryl.vercel.app](https://taka-smart-beryl.vercel.app/). On the sign-in page, tap
+**Explore the demo** to see Wanjiru's household, or **Try the collector demo** to record pickups as Otieno.
+Pickups you record as the collector show up on the resident side straight away. Best on a phone.
 
-> **Status:** resident app prototype, connected to PostgreSQL (demo data when no database is set). The sorting rules are an **unofficial draft**,
+> **Status:** resident and collector apps, connected to PostgreSQL (demo data when no database is set). The sorting rules are an **unofficial draft**,
 > not TakaTaka's list, and the name "TakaSmart" needs TakaTaka's permission before any public or real pilot.
 
 **Pilot:** one estate, 50-100 households, weekly door collection.
 
 ## Features
+
+### Resident app
 
 | Screen | What residents can do |
 | --- | --- |
@@ -28,6 +31,27 @@ to look around Wanjiru's household without an account. Best on a phone or in a p
 | **Profile** | Placeholder: rewards, language (EN/SW) and consent settings come next |
 
 All screens and Taka read live data from Postgres when a database is configured.
+
+### Collector app (`/collect`)
+
+Built for collectors' own Android phones: big buttons, one task per screen.
+
+| Screen | What collectors can do |
+| --- | --- |
+| **Today's route** | See every household in their estate with a status chip (to collect, kg collected, flagged), how many are done, total kg and flags; search by unit or liner code |
+| **Scan liner** | Scan the QR sticker with the camera (Chrome on Android), or type the liner code |
+| **Record pickup** | Enter the weight with a stepper, flag wrong items with one-tap notes, take a photo; warned if the household was already collected today |
+| **Pickup saved** | See what was saved and what the resident will be told |
+| **Offline pickups** | With no signal, save pickups on the phone; they sync by themselves when signal returns, never twice |
+
+How a pickup is handled:
+
+- Each pickup carries a unique id from the phone, so a retry, double tap or second sync saves it once.
+- Collectors can only record liners in the estates they're assigned to.
+- A flag never changes credits. The household's first flag gets a friendly tip, the second a warning,
+  and later ones a repeat warning (messages are simulated until WhatsApp/SMS is connected).
+- Photos are shrunk on the phone (about 100 to 200 KB), shown only to that household and its collectors,
+  and deleted after 30 days by a daily job.
 
 ### Ask Taka, the AI assistant
 
@@ -95,7 +119,7 @@ Run these from the repo root.
 ## Project layout
 
 ```
-apps/web/                 Next.js resident app
+apps/web/                 Next.js app: resident screens and the collector app
   app/                    Screens: home, pickups, pickups/[id], guide, profile, assistant
   app/api/chat/           Ask Taka endpoint (Claude or simulator)
   components/             Bottom nav, balance card, liner cards, icons
@@ -106,9 +130,15 @@ apps/web/                 Next.js resident app
   proxy.ts                Sends visitors without a session to /signin
   lib/data.ts             The signed-in resident's data from Postgres, or demo data when DATABASE_URL is unset
   lib/demo-data.ts        Demo resident, pickups and credits (same as the seed's Unit 12)
-packages/core/            Business logic: credits and sort-rule lookup (done); warnings, reminders (planned)
+  app/collect/            Collector app: route, scan, pickup form, saved, offline
+  lib/pickups.ts          Route list, liner lookup, recording a pickup (idempotent)
+  lib/photos.ts           Pickup photos: checks, storage, who can see them, 30-day clean-up
+  lib/offline-queue.ts    Pickups saved on the phone and synced later
+  public/sw.js            Service worker that keeps the offline recorder working with no signal
+  vercel.json             Daily photo clean-up job
+packages/core/            Business logic: credits, sort-rule lookup, phone numbers, weights, liner codes, warning levels
 packages/channels/        WhatsApp / SMS / OTP interfaces and simulators (planned)
-packages/db/              Prisma 7 schema (19 tables), migrations (incl. ledger guards), seed, shared client
+packages/db/              Prisma 7 schema (21 tables), migrations (incl. ledger guards), seed, shared client
 config/brand.ts           Product name, single place to rename
 docs/                     Documentation pack and open items
 ```
@@ -125,8 +155,8 @@ PostgreSQL 15+ with Prisma 7 (no Rust engine at runtime; it connects through the
 ```bash
 cp .env.example .env      # one .env at the repo root for the database scripts and the app
 docker compose up -d db   # or point DATABASE_URL at any Postgres
-npm run db:migrate        # creates all 19 tables, plus the append-only ledger trigger
-npm run db:seed           # 36 draft rules, Demo Estate, 60 households, demo resident in Unit 12
+npm run db:migrate        # creates all 21 tables, plus the append-only ledger trigger
+npm run db:seed           # 36 draft rules, Demo Estate, 60 households, demo resident, 2 collectors
 ```
 
 `npm install` runs `prisma generate` for you. The first migration
@@ -136,13 +166,25 @@ empty database; use `npx prisma migrate reset` in `packages/db` to start over (d
 
 ### Signing in
 
-- Only residents already in the database can sign in; there's no self sign-up. Try it with the seeded
-  number **0700 000 012** (Wanjiru).
+- Only residents and collectors already in the database can sign in; there's no self sign-up. Try it with
+  the seeded numbers **0700 000 012** (Wanjiru, resident) or **0700 000 101** (Otieno, collector).
 - Until a real SMS provider is connected (`CHANNEL_MODE=simulator`, the default), the code appears on screen
   as a "simulated SMS". Don't load real residents' numbers until real SMS is in place.
 - Codes expire after 10 minutes, allow 5 tries, and a number can request at most 5 codes an hour.
 - **Explore the demo** signs in as the resident whose phone is `DEMO_RESIDENT_PHONE` (default: Wanjiru)
   and shows a demo banner. It also works with no database, using the built-in demo data.
+- **Try the collector demo** signs in as the collector whose phone is `COLLECTOR_DEMO_PHONE`
+  (default: Otieno). It needs the database.
+
+### Environment variables for hosting
+
+| Variable | Needed for |
+| --- | --- |
+| `DATABASE_URL` | Everything except the built-in demo |
+| `SESSION_SECRET` | Signing sign-in cookies; any long random string |
+| `LLM_API_KEY` | Claude answers in Ask Taka (optional) |
+| `CRON_SECRET` | The daily photo clean-up job (any long random string) |
+| `PHOTO_RETENTION_DAYS` | How long pickup photos are kept (default 30) |
 
 ## Roadmap
 
@@ -152,7 +194,7 @@ empty database; use `npx prisma migrate reset` in `packages/db` to start over (d
 - [x] Connect the app to Postgres
 - [x] Sign-in with phone codes, plus a no-account demo
 - [ ] Real SMS delivery for sign-in codes (Africa's Talking or similar)
-- [ ] Collector PWA: scan liner QR, weigh, photo, flag contamination
+- [x] Collector app: route list, QR scan, weight, photo, contamination flags, offline sync
 - [ ] Rewards, redemptions and language switch (EN/SW)
 - [ ] Manager dashboard and credit runs
 - [ ] WhatsApp / SMS reminders
