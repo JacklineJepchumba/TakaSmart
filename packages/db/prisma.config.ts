@@ -1,6 +1,6 @@
 import { defineConfig } from "prisma/config";
 
-// One .env for the whole repo (TakaSmart/.env). Missing file is fine (e.g. CI, Vercel).
+// One .env at the repo root. Missing file is fine (e.g. CI, Vercel).
 try {
   process.loadEnvFile(new URL("../../.env", import.meta.url));
 } catch {}
