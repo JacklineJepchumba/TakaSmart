@@ -7,7 +7,7 @@ TakaSmart is a mobile web app for households that sort waste into four color-cod
 (separate drop-off). Residents see their pickups, verified kilograms and compost credits, and can ask
 **Taka**, the built-in AI assistant, where any item goes.
 
-![TakaSmart resident app: Home, Pickups, Pickup details and the Ask Taka chat](docs/screenshots/resident-app.png)
+**Live demo:** coming soon
 
 > **Status:** resident app prototype running on demo data. The sorting rules are an **unofficial draft**,
 > not TakaTaka's list, and the name "TakaSmart" needs TakaTaka's permission before any public or real pilot.
@@ -95,7 +95,7 @@ packages/core/            Business logic: credits and sort-rule lookup (done); w
 packages/channels/        WhatsApp / SMS / OTP interfaces and simulators (planned)
 packages/db/              Prisma schema (19 tables), ledger guards SQL, draft rule seed (36 items)
 config/brand.ts           Product name, single place to rename
-docs/                     Documentation pack, open items, screenshots
+docs/                     Documentation pack and open items
 ```
 
 ## Tech stack
