@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { signOutAction } from "@/app/signin/actions";
+import { signOutAction } from "@/app/(app)/signin/actions";
 import { t, type Lang } from "@/lib/i18n";
 
 /** Thin bar shown while someone is exploring the demo household. */

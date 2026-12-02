@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { Leaf, Recycle, Trash2 } from "lucide-react";
-import { brand } from "../../../../config/brand";
+import { brand } from "../../../../../config/brand";
 import { hasDatabase } from "@takasmart/db";
-import { getSession } from "@/lib/session";
+import { getSession, HOME_FOR } from "@/lib/session";
 import { SignInForm } from "./SignInForm";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata = { title: `Sign in · ${brand.name}` };
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const { deleted } = await searchParams;
   const session = await getSession();
-  if (session) redirect(session.role === "collector" ? "/collect" : "/");
+  if (session) redirect(HOME_FOR[session.role]);
 
   return (
     <main className="flex min-h-dvh flex-col px-6 pb-10 pt-12">

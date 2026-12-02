@@ -113,6 +113,9 @@ export function SignInForm({ collectorDemo }: { collectorDemo: boolean }) {
         <Submit variant="outline">Explore the demo</Submit>
       </form>
       <p className="text-center text-xs text-muted">See Wanjiru&apos;s household in Demo Estate. No sign-in needed.</p>
+      <p className="text-center text-xs text-muted">
+        Estate manager? <a href="/manage/signin" className="font-semibold text-brand-700 underline underline-offset-2">Staff sign-in</a>
+      </p>
       {collectorDemo && (
         <form action={startCollectorDemoAction} className="text-center">
           <button type="submit" className="text-xs font-semibold text-accent-600 underline underline-offset-2">

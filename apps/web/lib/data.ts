@@ -17,7 +17,7 @@ import type { Pickup, ResidentData } from "./types";
 
 export const getResidentData = cache(async (): Promise<ResidentData> => {
   const session = await requireSession();
-  if (session.role === "collector") redirect("/collect");
+  if (session.role !== "resident") redirect(session.role === "collector" ? "/collect" : "/manage");
   if (!hasDatabase() || !session.sub) {
     return { resident: demoResident, pickups: demoPickups, source: "demo", isDemo: true };
   }

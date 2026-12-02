@@ -4,7 +4,7 @@ import { STREAMS, streamMeta } from "@/lib/streams";
 import { getRules } from "@/lib/rules";
 import { getLang } from "@/lib/lang";
 import { STREAM_TEXT, t } from "@/lib/i18n";
-import { brand } from "../../../../config/brand";
+import { brand } from "../../../../../config/brand";
 
 export const dynamic = "force-dynamic";
 

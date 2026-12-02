@@ -17,6 +17,7 @@
     "db:seed": "npm run seed -w @takasmart/db",
     "test": "npm run test --workspaces --if-present",
     "lint": "echo 'lint: planned for Phase 4'",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "staff:password": "npm run staff:password -w @takasmart/db --"
   }
 }
