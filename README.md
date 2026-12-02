@@ -7,7 +7,7 @@ TakaSmart is a mobile web app for households that sort waste into four color-cod
 (separate drop-off). Residents see their pickups, verified kilograms and compost credits, and can ask
 **Taka**, the built-in AI assistant, where any item goes.
 
-**Live demo:** coming soon
+**Live demo:** [taka-smart-beryl.vercel.app](https://taka-smart-beryl.vercel.app/), with demo data, so open it on your phone or in a phone-sized window
 
 > **Status:** resident app prototype, connected to PostgreSQL (demo data when no database is set). The sorting rules are an **unofficial draft**,
 > not TakaTaka's list, and the name "TakaSmart" needs TakaTaka's permission before any public or real pilot.
