@@ -5,7 +5,9 @@
  */
 import "server-only";
 import { getPrisma } from "@takasmart/db";
-import { incidentLevel, normalizeLinerCode, parseWeightKg, type IncidentLevel } from "@takasmart/core";
+import { describeContamination, incidentLevel, normalizeLinerCode, parseWeightKg, type IncidentLevel } from "@takasmart/core";
+import { STREAM_NAMES } from "@takasmart/channels";
+import { kgText, notifyHousehold } from "./messaging";
 import type { Collector } from "./collector";
 
 const TZ_OFFSET = "+03:00"; // Africa/Nairobi has no daylight saving
@@ -136,8 +138,9 @@ export async function recordPickup(collector: Collector, input: PickupInput, now
   }
   const note = input.contaminated ? (input.note ?? "").trim().slice(0, 300) || null : null;
 
+  let saved: PickupResult;
   try {
-    return await prisma.$transaction(async (tx) => {
+    saved = await prisma.$transaction(async (tx) => {
       const event = await tx.collectionEvent.create({
         data: {
           householdId: found.household.id,
@@ -168,4 +171,51 @@ export async function recordPickup(collector: Collector, input: PickupInput, now
     if ((err as { code?: string }).code === "P2002") return recordPickup(collector, input, now);
     throw err;
   }
+
+  // Tell the household (F6 impact message, F11 contamination ladder). A failed send never undoes the pickup.
+  if (saved.ok) {
+    try {
+      await sendPickupMessages(saved.eventId, found.household.id, found.estate.id, input.contaminated ? note : null, saved.level, collectedAt);
+    } catch (err) {
+      console.error("[pickups] message failed:", err instanceof Error ? err.message : err);
+    }
+  }
+  return saved;
+}
+
+const YIELD_LOW = Number(process.env.COMPOST_YIELD_LOW) || 0.15;
+const YIELD_HIGH = Number(process.env.COMPOST_YIELD_HIGH) || 0.35;
+
+async function sendPickupMessages(
+  eventId: string,
+  householdId: string,
+  estateId: string,
+  note: string | null,
+  level: IncidentLevel | null,
+  at: Date,
+) {
+  const prisma = getPrisma();
+  if (level) {
+    const key = level === "educate" ? "contamination_first" : "contamination_warning";
+    await notifyHousehold(householdId, key, (lang) => {
+      const { item, stream } = describeContamination(note, lang);
+      return { item, item_cap: item.charAt(0).toUpperCase() + item.slice(1), stream: STREAM_NAMES[stream]?.[lang] ?? stream };
+    });
+    await prisma.contaminationIncident.update({ where: { collectionEventId: eventId }, data: { messageSentAt: new Date() } });
+    return;
+  }
+  // Verified kg this calendar month (Nairobi), for the household and the estate.
+  const monthStart = new Date(`${nairobiDay(at).ymd.slice(0, 7)}-01T00:00:00${TZ_OFFSET}`);
+  const verified = { contaminated: false, collectedAt: { gte: monthStart } };
+  const [mine, estate] = await Promise.all([
+    prisma.collectionEvent.aggregate({ where: { ...verified, householdId }, _sum: { weightG: true } }),
+    prisma.collectionEvent.aggregate({ where: { ...verified, household: { estateId } }, _sum: { weightG: true } }),
+  ]);
+  const estateG = estate._sum.weightG ?? 0;
+  await notifyHousehold(householdId, "impact_after_pickup", {
+    kg: kgText(mine._sum.weightG ?? 0),
+    estate_kg: kgText(estateG),
+    low: kgText(estateG * YIELD_LOW),
+    high: kgText(estateG * YIELD_HIGH),
+  });
 }

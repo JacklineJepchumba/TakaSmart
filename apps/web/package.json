@@ -12,6 +12,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@takasmart/channels": "*",
     "@takasmart/core": "*",
     "@takasmart/db": "*",
     "lucide-react": "^1.86.0",

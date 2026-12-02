@@ -8,7 +8,7 @@ try {
 
 const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source, so Next compiles them.
-  transpilePackages: ["@takasmart/core", "@takasmart/db"],
+  transpilePackages: ["@takasmart/core", "@takasmart/db", "@takasmart/channels"],
   // Prisma's driver adapter uses node-postgres, which must stay a server-side require.
   serverExternalPackages: ["pg", "@prisma/adapter-pg"],
   // Pickup photos are shrunk on the phone first (~150 KB); this leaves headroom.

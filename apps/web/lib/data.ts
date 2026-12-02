@@ -96,3 +96,15 @@ export async function getPickupById(id: string) {
   const { pickups } = await getResidentData();
   return pickups.find((p) => p.id === id) ?? null;
 }
+
+/** The signed-in resident's messages (reminders, impact, tips), newest first. Empty in the no-database demo. */
+export async function getMyMessages(limit = 50) {
+  const session = await requireSession();
+  if (session.role !== "resident" || !session.sub || !hasDatabase()) return [];
+  return getPrisma().message.findMany({
+    where: { userId: session.sub, direction: "out", templateKey: { not: "otp" } },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: { id: true, templateKey: true, body: true, status: true, channel: true, createdAt: true },
+  });
+}

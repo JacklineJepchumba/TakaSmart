@@ -4,13 +4,15 @@ import { BalanceCard } from "@/components/BalanceCard";
 import { LinerCard } from "@/components/LinerCard";
 import { STREAMS } from "@/lib/streams";
 import { DemoBanner } from "@/components/DemoBanner";
-import { getResidentData } from "@/lib/data";
+import { getMyMessages, getResidentData } from "@/lib/data";
 import { formatKes, formatKg, greeting, nextPickup, thisQuarter, verifiedGrams } from "@/lib/format";
 
 export const dynamic = "force-dynamic"; // greeting and next pickup depend on the current time
 
 export default async function HomePage() {
-  const { resident, pickups, isDemo } = await getResidentData();
+  const [{ resident, pickups, isDemo }, latest] = await Promise.all([getResidentData(), getMyMessages(1)]);
+  // Dot on the bell when something arrived in the last 3 days.
+  const hasRecentMessage = Boolean(latest[0] && Date.now() - latest[0].createdAt.getTime() < 3 * 24 * 3600 * 1000);
   const next = nextPickup(resident);
   const quarter = thisQuarter(pickups);
 
@@ -26,10 +28,10 @@ export default async function HomePage() {
             <ChevronDown className="size-4 text-accent-500" />
           </button>
         </div>
-        <button aria-label="Notifications" className="relative flex size-10 items-center justify-center rounded-full bg-white ring-1 ring-line">
+        <Link href="/messages" aria-label="Messages" className="relative flex size-10 items-center justify-center rounded-full bg-white ring-1 ring-line">
           <Bell className="size-5 text-brand-700" />
-          <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-accent-500 ring-2 ring-white" />
-        </button>
+          {hasRecentMessage && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-accent-500 ring-2 ring-white" />}
+        </Link>
       </header>
 
       <h1 className="mt-5 text-[22px] font-bold leading-tight">
