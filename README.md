@@ -151,10 +151,14 @@ Every pull request runs the tests, type check and build on GitHub Actions.
    address (port 6543).
 4. Two daily jobs are set in `apps/web/vercel.json` (evening reminders + nudges, morning reminders +
    photo clean-up). They only run when `CRON_SECRET` is set.
+5. Production deploys apply new database migrations before building (the `vercel-build` script).
+   Set `MIGRATE_DATABASE_URL` to the **session** pooler address (port 5432) for this. Preview deploys
+   never migrate. Without the variable the deploy still goes out, with a warning in the build log.
 
 | Variable | Needed for |
 | --- | --- |
 | `DATABASE_URL` | Everything except the built-in resident demo |
+| `MIGRATE_DATABASE_URL` | Applying migrations on production deploys (session pooler, port 5432) |
 | `SESSION_SECRET` | Signing sign-in cookies (long random string) |
 | `CRON_SECRET` | Scheduled jobs (a different long random string) |
 | `LLM_API_KEY`, `LLM_MODEL` | Claude answers and photo questions in Ask Taka (optional) |
