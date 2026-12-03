@@ -148,7 +148,8 @@ Every pull request runs the tests, type check and build on GitHub Actions.
    against it (use the **session** pooler address, port 5432, for these commands).
 2. Import the repo into Vercel with **Root Directory** `apps/web`.
 3. Add the environment variables below. For `DATABASE_URL` on Vercel use the **transaction** pooler
-   address (port 6543).
+   address (port 6543). The session pooler (port 5432) allows only 15 connections in total, and
+   pages start failing with "max clients reached" once Vercel runs several copies of the app.
 4. Two daily jobs are set in `apps/web/vercel.json` (evening reminders + nudges, morning reminders +
    photo clean-up). They only run when `CRON_SECRET` is set.
 
@@ -161,6 +162,7 @@ Every pull request runs the tests, type check and build on GitHub Actions.
 | `CHANNEL_MODE`, `SMS_USERNAME`, `SMS_API_KEY`, `SMS_SENDER_ID` | Real SMS through Africa's Talking (optional) |
 | `POOL_PCT`, `COMPOST_YIELD_LOW`, `COMPOST_YIELD_HIGH`, `PHOTO_RETENTION_DAYS` | Business settings (defaults 15, 0.15, 0.35, 30) |
 | `DEMO_RESIDENT_PHONE`, `COLLECTOR_DEMO_PHONE`, `MANAGER_DEMO_EMAIL` | Accounts behind the demo buttons |
+| `DATABASE_POOL_MAX` | Database connections per running copy of the app (optional; default 3 on Vercel, 10 elsewhere) |
 
 After pulling changes that touch `packages/db/prisma`, run `npm install` (regenerates the Prisma client)
 and `npm run db:migrate`.
