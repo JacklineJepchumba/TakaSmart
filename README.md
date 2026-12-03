@@ -1,6 +1,5 @@
 # TakaSmart
 
-**Turn color-coded liners into a visible, rewarding composting loop.**
 
 TakaSmart is a mobile web app for households that sort waste into four color-coded liners:
 **green** (compost), **blue** (recyclables), **black** (general waste) and **hazardous**
