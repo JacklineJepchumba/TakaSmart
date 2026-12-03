@@ -204,9 +204,6 @@ Africa's Talking SMS · Vercel Cron · Lucide icons · Plus Jakarta Sans · Vite
 - [x] Credits, rewards and redemptions
 - [x] Manager dashboard: overview, households, credit runs, rewards, reports, CSV, QR stickers, rules, setup
 - [x] Automatic checks on every pull request
-- [ ] Switch on real SMS (Africa's Talking account and sender ID) and add WhatsApp (approved templates)
-- [ ] Native-speaker review of the Swahili text and the missing Swahili rule reasons
-- [ ] TakaTaka's official sorting rules, real compost yield figures, and naming permission
 
 Decisions still waiting on TakaTaka are listed in [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md).
 
